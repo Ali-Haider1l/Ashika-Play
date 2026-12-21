@@ -1,0 +1,18 @@
+{
+  "id": "com.ashika.salahuddin",
+  "version": "1.4.0",
+  "vendor": "Ashika",
+  "type": "web",
+  "main": "index.html",
+  "title": "Ashika Player - IPTV & Salahuddin",
+  "resolution": "1920x1080",
+  "requiredMemory": 64,
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "splashBackground": "splashBackground.png",
+  "iconColor": "#10151d",
+  "bgColor": "#10151d",
+  "disableBackHistoryAPI": true,
+  "handlesRelaunch": true,
+  "requiredACG": []
+}

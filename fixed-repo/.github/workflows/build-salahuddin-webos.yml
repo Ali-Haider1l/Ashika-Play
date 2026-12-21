@@ -1,0 +1,62 @@
+name: Build Ashika IPTV and Salahuddin webOS IPK
+
+on:
+  push:
+    branches: [main, "fix/**"]
+  pull_request:
+    branches: [main]
+    paths:
+      - "webos-app/**"
+      - "scripts/validate-webos.mjs"
+      - "scripts/test-iptv.mjs"
+      - ".github/workflows/build-salahuddin-webos.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin imagemagick
+          npm install --global @webosose/ares-cli
+
+      - name: Generate TV icons if missing
+        run: |
+          if [ ! -s webos-app/icon.png ]; then
+            rsvg-convert -w 80 -h 80 webos-app/icon.svg -o webos-app/icon.png
+          fi
+          if [ ! -s webos-app/largeIcon.png ]; then
+            rsvg-convert -w 130 -h 130 webos-app/icon.svg -o webos-app/largeIcon.png
+          fi
+          test -s webos-app/icon.png
+          test -s webos-app/largeIcon.png
+
+      - name: Validate source
+        run: |
+          node --check webos-app/app.js
+          node --check webos-app/iptv-core.js
+          node --check webos-app/episodes-data.js
+          node --check scripts/refresh-hls.mjs
+          node scripts/validate-webos.mjs
+          node scripts/test-iptv.mjs
+          node -e "JSON.parse(require('fs').readFileSync('webos-app/appinfo.json','utf8'))"
+
+      - name: Package webOS IPK
+        run: |
+          VERSION=$(node -p "JSON.parse(require('fs').readFileSync('webos-app/appinfo.json','utf8')).version")
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
+          ares-package --no-minify webos-app
+          ls -lh *.ipk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ashika-iptv-webos-${{ env.APP_VERSION }}
+          path: "*.ipk"
+          if-no-files-found: error

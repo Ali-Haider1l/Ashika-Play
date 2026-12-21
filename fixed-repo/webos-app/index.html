@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#10151d">
+  <title>Ashika Player</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="mark" aria-hidden="true">A</span>
+      <div>
+        <strong>ASHIKA PLAYER</strong>
+        <small>IPTV · SERIES · UNIVERSAL REMOTE</small>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span id="sleep-indicator" class="sleep-indicator" hidden></span>
+      <button id="toggle-remote" class="control" type="button">⊞ REMOTE</button>
+      <button id="sync-remote" class="control" type="button">↻ SYNC</button>
+      <span id="count">30 EPISODES</span>
+    </div>
+  </header>
+
+  <nav class="top-tabs" aria-label="Player sections">
+    <button class="tab active" id="tab-episodes" type="button">SERIES EPISODES</button>
+    <button class="tab" id="tab-iptv" type="button">IPTV PLAYER</button>
+    <button class="tab" id="tab-settings" type="button">SETTINGS</button>
+  </nav>
+
+  <main>
+    <div id="episodes-view" class="view active">
+      <section class="player-panel">
+        <div class="player-head">
+          <button id="back-list" class="control" type="button">← LIST</button>
+          <strong id="now-title">Select an episode</strong>
+          <div class="head-controls">
+            <button id="aspect-btn" class="control" type="button">FIT</button>
+            <button id="guide-btn" class="control" type="button">≡ GUIDE</button>
+            <button id="fullscreen" class="control" type="button">⛶ FULLSCREEN</button>
+          </div>
+        </div>
+
+        <div id="resume-bar" class="resume-bar" hidden>
+          <span id="resume-label">Resume watching</span>
+          <button id="resume-btn" class="control primary" type="button">▶ RESUME</button>
+        </div>
+
+        <div id="player-wrap" class="player-wrap">
+          <div id="placeholder">
+            <div class="play-icon" aria-hidden="true">▶</div>
+            <h2>Choose an episode</h2>
+            <p>Select an episode or type a number (0–9) on any remote to jump directly.</p>
+          </div>
+
+          <video id="episode-video" controls playsinline preload="metadata"></video>
+
+          <div id="countdown-overlay" class="overlay-card" hidden>
+            <strong id="countdown-title">Up next</strong>
+            <p id="countdown-text">Starting next episode in 10s…</p>
+            <div class="overlay-actions">
+              <button id="countdown-play-now" class="control primary" type="button">PLAY NOW</button>
+              <button id="countdown-cancel" class="control" type="button">CANCEL</button>
+            </div>
+          </div>
+
+          <div id="mini-guide" class="mini-guide" hidden>
+            <div class="mini-guide-head">
+              <strong>Quick Episode Guide</strong>
+              <button id="mini-guide-close" class="control" type="button">✕ CLOSE</button>
+            </div>
+            <div id="mini-guide-list" class="mini-guide-list"></div>
+          </div>
+
+          <div class="media-controls" id="episode-controls" aria-label="Episode playback controls">
+            <button class="control" id="episode-rewind" type="button" aria-label="Rewind 10 seconds">↶ 10s</button>
+            <button class="control" id="episode-play" type="button" aria-label="Play or pause">▶ PLAY</button>
+            <button class="control" id="episode-forward" type="button" aria-label="Forward 10 seconds">10s ↷</button>
+            <span class="media-time" id="episode-time">0:00 / 0:00</span>
+            <input id="episode-seek" class="seek" type="range" min="0" max="1000" value="0" aria-label="Seek episode">
+            <select id="speed-select" class="mini-select" aria-label="Playback speed">
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1.0x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2.0x</option>
+            </select>
+            <button class="control" id="episode-track-btn" type="button" title="Cycle subtitle/audio track">CC</button>
+            <button class="control" id="episode-fullscreen" type="button" aria-label="Fullscreen">⛶</button>
+          </div>
+          <iframe id="provider" title="Episode provider fallback player" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </div>
+
+        <div class="player-footer">
+          <div class="footer-group">
+            <button id="previous" class="control" type="button" disabled>◀ PREV</button>
+            <button id="next" class="control" type="button" disabled>NEXT ▶</button>
+            <button id="auto-next" class="control selected" type="button" aria-pressed="true">AUTO-NEXT: ON</button>
+          </div>
+          <button id="open-provider" class="control" type="button" disabled>OPEN PLAYER PAGE ↗</button>
+        </div>
+        <p id="status" role="status"></p>
+      </section>
+
+      <aside class="episodes-panel">
+        <div class="list-head">
+          <h2>Episodes</h2>
+          <input id="search" type="search" placeholder="Search…" aria-label="Search episodes">
+        </div>
+        <div id="episodes" class="episodes"></div>
+      </aside>
+    </div>
+
+    <section id="iptv-view" class="view iptv-view">
+      <aside class="iptv-sidebar">
+        <div class="iptv-title">
+          <h2>IPTV Channels</h2>
+          <span id="channel-count">0 CHANNELS</span>
+        </div>
+
+        <div class="playlist-switcher">
+          <select id="playlist-select" aria-label="Switch saved playlist"></select>
+          <button id="delete-playlist" class="control" type="button" title="Delete selected custom playlist">✕</button>
+        </div>
+
+        <input id="channel-search" type="search" placeholder="Search channels…" aria-label="Search channels">
+        <select id="group-filter" aria-label="Filter by group">
+          <option value="">All groups</option>
+        </select>
+        <div class="channel-actions">
+          <button id="show-all" class="control selected" type="button">ALL</button>
+          <button id="show-favs" class="control" type="button">★ FAVOURITES</button>
+        </div>
+        <div id="channel-list" class="channel-list">
+          <p class="empty">Import an M3U playlist to start watching.</p>
+        </div>
+      </aside>
+
+      <section class="iptv-main">
+        <div class="iptv-player-head">
+          <div class="iptv-head-text">
+            <strong id="channel-title">IPTV Player</strong>
+            <p id="channel-subtitle">Load your own M3U or M3U8 playlist.</p>
+          </div>
+          <button id="iptv-fullscreen-top" class="control" type="button">⛶ FULLSCREEN</button>
+        </div>
+
+        <div id="iptv-player-wrap" class="iptv-player-wrap">
+          <div class="iptv-stage">
+            <video id="iptv-video" controls playsinline preload="none"></video>
+            <div id="iptv-placeholder">
+              <div class="play-icon" aria-hidden="true">▶</div>
+              <h2>Ready for live TV</h2>
+              <p>Select a channel or import a playlist. HLS (.m3u8) is recommended for LG webOS.</p>
+            </div>
+          </div>
+          <div class="media-controls" id="iptv-controls" aria-label="IPTV playback controls">
+            <button class="control" id="iptv-rewind" type="button" aria-label="Rewind 10 seconds">↶ 10s</button>
+            <button class="control" id="iptv-play" type="button" aria-label="Play or pause">▶ PLAY</button>
+            <button class="control" id="iptv-forward" type="button" aria-label="Forward 10 seconds">10s ↷</button>
+            <span class="media-time" id="iptv-time">0:00 / 0:00</span>
+            <input id="iptv-seek" class="seek" type="range" min="0" max="1000" value="0" aria-label="Seek stream">
+            <button class="control" id="iptv-fullscreen" type="button" aria-label="Fullscreen">⛶</button>
+          </div>
+        </div>
+
+        <div id="iptv-status" role="status">No playlist loaded.</div>
+
+        <div class="playlist-tools">
+          <div class="tool-row">
+            <input id="playlist-name" type="text" placeholder="Playlist name (e.g. Sports)" aria-label="Playlist name">
+            <input id="playlist-url" type="url" placeholder="https://example.com/playlist.m3u" aria-label="M3U playlist URL">
+            <button id="load-url" class="control" type="button">LOAD URL</button>
+          </div>
+          <textarea id="playlist-text" rows="3" placeholder="Paste M3U playlist text here…" aria-label="M3U playlist text"></textarea>
+          <div class="tool-row">
+            <button id="import-m3u" class="control primary" type="button">IMPORT &amp; SAVE</button>
+            <button id="save-m3u" class="control" type="button">SAVE CURRENT</button>
+            <button id="export-m3u" class="control" type="button">RESET BUILT-IN</button>
+            <button id="clear-m3u" class="control" type="button">CLEAR</button>
+          </div>
+          <p class="notice">Easy TV tip: host your custom M3U on GitHub Raw so you don't have to type long links with the remote. Raw MPEG-TS (.ts) and UDP streams are not supported on native LG webOS.</p>
+        </div>
+      </section>
+    </section>
+
+    <section id="settings-view" class="view settings-view">
+      <div class="settings-grid">
+        <section class="settings-card">
+          <h2>Universal Remote Control</h2>
+          <p class="notice">Choose which TV remote keymap to apply alongside the on-screen universal remote drawer.</p>
+          <label class="field">
+            <span>Remote Profile</span>
+            <select id="remote-profile-select">
+              <option value="auto">Auto-Detect (Universal)</option>
+              <option value="webos">LG webOS / Magic Remote</option>
+              <option value="tizen">Samsung Tizen</option>
+              <option value="androidtv">Android TV / Google TV</option>
+              <option value="keyboard">PC / Bluetooth Keyboard</option>
+            </select>
+          </label>
+          <p id="remote-profile-desc" class="notice"></p>
+
+          <label class="field">
+            <span>Sleep Timer</span>
+            <select id="sleep-select">
+              <option value="0">Off</option>
+              <option value="15">15 minutes</option>
+              <option value="30">30 minutes</option>
+              <option value="60">60 minutes</option>
+              <option value="90">90 minutes</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="settings-card">
+          <h2>Remote Playlist Sync URL</h2>
+          <p class="notice">Used on startup and when pressing GREEN or SYNC. Point to your forked GitHub raw episodes.json if desired.</p>
+          <label class="field">
+            <span>Episodes JSON URL</span>
+            <input id="remote-url-input" type="url" placeholder="https://raw.githubusercontent.com/.../episodes.json">
+          </label>
+          <div class="tool-row">
+            <button id="save-remote-url" class="control primary" type="button">SAVE SYNC URL</button>
+            <button id="reset-remote-url" class="control" type="button">RESET DEFAULT</button>
+          </div>
+          <p id="settings-status" class="notice"></p>
+        </section>
+
+        <section class="settings-card settings-wide">
+          <h2>Backup, Restore &amp; Watched History</h2>
+          <p class="notice">Export or restore your favourites, watched progress, playlists, and remote settings as JSON.</p>
+          <textarea id="backup-text" rows="4" placeholder="Click Export Backup to generate JSON, or paste a backup JSON here to restore…"></textarea>
+          <div class="tool-row">
+            <button id="export-backup" class="control" type="button">EXPORT BACKUP</button>
+            <button id="import-backup" class="control primary" type="button">RESTORE BACKUP</button>
+            <button id="reset-progress" class="control" type="button">RESET WATCHED HISTORY</button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div id="digit-osd" class="digit-osd" hidden aria-live="polite"></div>
+
+  <aside id="remote-drawer" class="remote-drawer" hidden aria-label="On-screen universal remote">
+    <div class="remote-head">
+      <strong>Universal Remote</strong>
+      <button id="close-remote" class="control" type="button">✕</button>
+    </div>
+    <div class="remote-grid-top">
+      <button data-remote="COLOR_RED" class="r-btn r-red" type="button">Fav</button>
+      <button data-remote="COLOR_GREEN" class="r-btn r-green" type="button">Sync</button>
+      <button data-remote="COLOR_YELLOW" class="r-btn r-yellow" type="button">Auto</button>
+      <button data-remote="COLOR_BLUE" class="r-btn r-blue" type="button">Tab</button>
+    </div>
+    <div class="dpad">
+      <div></div>
+      <button data-remote="UP" class="r-btn" type="button">▲</button>
+      <div></div>
+      <button data-remote="LEFT" class="r-btn" type="button">◀</button>
+      <button data-remote="OK" class="r-btn r-ok" type="button">OK</button>
+      <button data-remote="RIGHT" class="r-btn" type="button">▶</button>
+      <button data-remote="BACK" class="r-btn" type="button">BACK</button>
+      <button data-remote="DOWN" class="r-btn" type="button">▼</button>
+      <button data-remote="MINI_GUIDE" class="r-btn" type="button">GUIDE</button>
+    </div>
+    <div class="remote-row">
+      <button data-remote="VOL_DOWN" class="r-btn" type="button">VOL−</button>
+      <button data-remote="MUTE" class="r-btn" type="button">MUTE</button>
+      <button data-remote="VOL_UP" class="r-btn" type="button">VOL+</button>
+    </div>
+    <div class="remote-row">
+      <button data-remote="CH_DOWN" class="r-btn" type="button">CH−</button>
+      <button data-remote="ASPECT" class="r-btn" type="button">FIT</button>
+      <button data-remote="CH_UP" class="r-btn" type="button">CH+</button>
+    </div>
+    <div class="remote-media">
+      <button data-remote="REWIND" class="r-btn" type="button">↶</button>
+      <button data-remote="PLAY_PAUSE" class="r-btn r-ok" type="button">⏯</button>
+      <button data-remote="FORWARD" class="r-btn" type="button">↷</button>
+      <button data-remote="STOP" class="r-btn" type="button">■</button>
+    </div>
+    <div class="numpad">
+      <button data-remote="DIGIT" data-digit="1" class="r-btn" type="button">1</button>
+      <button data-remote="DIGIT" data-digit="2" class="r-btn" type="button">2</button>
+      <button data-remote="DIGIT" data-digit="3" class="r-btn" type="button">3</button>
+      <button data-remote="DIGIT" data-digit="4" class="r-btn" type="button">4</button>
+      <button data-remote="DIGIT" data-digit="5" class="r-btn" type="button">5</button>
+      <button data-remote="DIGIT" data-digit="6" class="r-btn" type="button">6</button>
+      <button data-remote="DIGIT" data-digit="7" class="r-btn" type="button">7</button>
+      <button data-remote="DIGIT" data-digit="8" class="r-btn" type="button">8</button>
+      <button data-remote="DIGIT" data-digit="9" class="r-btn" type="button">9</button>
+      <button data-remote="FULLSCREEN" class="r-btn" type="button">⛶</button>
+      <button data-remote="DIGIT" data-digit="0" class="r-btn" type="button">0</button>
+      <button data-remote="SETTINGS" class="r-btn" type="button">⚙</button>
+    </div>
+  </aside>
+
+  <footer class="remote-bar" aria-label="TV remote shortcuts">
+    <span><i class="key-dot red"></i>RED: Fav</span>
+    <span><i class="key-dot green"></i>GREEN: Sync</span>
+    <span><i class="key-dot yellow"></i>YELLOW: Auto-Next</span>
+    <span><i class="key-dot blue"></i>BLUE: Tab</span>
+    <span>0–9: Jump</span>
+    <span>GUIDE / I: Mini-Guide</span>
+    <span>MENU / U: Remote</span>
+  </footer>
+
+  <script src="episodes-data.js"></script>
+  <script src="iptv-core.js"></script>
+  <script src="remote-control.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

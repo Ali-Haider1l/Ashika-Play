@@ -1,0 +1,522 @@
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #10151d;
+  color: #f5f1e8;
+  font-family: Arial, Helvetica, sans-serif;
+}
+body { font-size: 18px; display: flex; flex-direction: column; }
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; color: inherit; }
+button:focus, input:focus, textarea:focus, select:focus {
+  outline: 3px solid #e8bd69;
+  outline-offset: 2px;
+}
+
+header {
+  flex: 0 0 auto;
+  height: 74px;
+  padding: 0 4.5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #171f2a;
+  border-bottom: 1px solid #2a3545;
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+.sleep-indicator {
+  font-size: 13px;
+  color: #f4d28d;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sleep-indicator[hidden] { display: none; }
+.mark {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #e3b65d, #8e5b26);
+  color: #17130d;
+  font-size: 26px;
+  font-weight: 900;
+}
+.brand strong { display: block; font-size: 21px; letter-spacing: 1.2px; }
+.brand small { display: block; margin-top: 3px; color: #c6b58f; font-size: 11px; letter-spacing: 1.6px; }
+#count { color: #d6b56e; font-size: 14px; font-weight: bold; white-space: nowrap; }
+
+.top-tabs {
+  flex: 0 0 auto;
+  height: 50px;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 0 4.5%;
+  background: #141c26;
+  border-bottom: 1px solid #2a3545;
+}
+.tab {
+  min-width: 170px;
+  padding: 0 20px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: #aeb8c4;
+  font-size: 14px;
+  font-weight: bold;
+  letter-spacing: 0.6px;
+}
+.tab.active { color: #f4d28d; border-bottom-color: #d4a74f; }
+
+main { flex: 1; min-height: 0; overflow: hidden; }
+.view { display: none; height: 100%; min-height: 0; }
+.view.active { display: grid; }
+
+#episodes-view {
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 20px;
+  padding: 18px 4.5%;
+}
+.player-panel, .episodes-panel, .iptv-sidebar, .iptv-main, .settings-card {
+  min-height: 0;
+  background: #19222e;
+  border: 1px solid #2b3748;
+  border-radius: 12px;
+  padding: 16px;
+}
+.player-panel { display: flex; flex-direction: column; }
+.player-head, .player-footer, .list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.head-controls { display: flex; align-items: center; gap: 8px; shrink: 0; }
+.footer-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.player-head { height: 48px; margin-bottom: 10px; }
+.player-head strong {
+  font-size: 19px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.resume-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  background: #272219;
+  border: 1px solid #8a6c33;
+  font-size: 15px;
+  color: #f4d28d;
+}
+.resume-bar[hidden] { display: none; }
+
+.control {
+  min-height: 42px;
+  border: 1px solid #6e5e3e;
+  background: #263140;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.control:disabled { opacity: 0.35; cursor: default; }
+.control.selected { border-color: #d4a74f; color: #f4d28d; }
+.control.primary { background: #c29340; color: #14100b; border-color: #e4bd72; }
+
+.player-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 220px;
+  background: #05070a;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.player-wrap iframe {
+  display: none;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000;
+}
+.player-wrap.active iframe { display: block; flex: 1; min-height: 0; }
+.player-wrap video {
+  display: none;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  object-fit: contain;
+  background: #000;
+}
+.player-wrap.hls-active video { display: block; }
+.player-wrap.hls-active iframe { display: none; }
+video.fit-contain { object-fit: contain; }
+video.fit-fill { object-fit: fill; }
+video.fit-cover { object-fit: cover; }
+
+#placeholder, #iptv-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #c9c2b2;
+  padding: 24px;
+  pointer-events: none;
+  background: #080b10;
+}
+#placeholder h2, #iptv-placeholder h2 { margin: 14px 0 6px; color: #f5e8c9; font-size: 24px; }
+#placeholder p, #iptv-placeholder p { font-size: 16px; max-width: 480px; line-height: 1.5; margin: 0; }
+.play-icon {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #c29340;
+  color: #14100b;
+  font-size: 26px;
+}
+.player-wrap.active #placeholder { display: none; }
+
+.overlay-card {
+  position: absolute;
+  right: 24px;
+  bottom: 72px;
+  z-index: 20;
+  background: rgba(16, 21, 29, 0.94);
+  border: 1px solid #d4a74f;
+  border-radius: 12px;
+  padding: 18px 20px;
+  max-width: 340px;
+  color: #f5f1e8;
+}
+.overlay-card[hidden] { display: none; }
+.overlay-card strong { display: block; font-size: 18px; color: #f4d28d; }
+.overlay-card p { margin: 6px 0 14px; font-size: 14px; color: #cbd5e1; }
+.overlay-actions { display: flex; gap: 10px; }
+
+.mini-guide {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 58px;
+  width: 360px;
+  max-width: 90%;
+  z-index: 25;
+  background: rgba(14, 19, 27, 0.95);
+  border-left: 1px solid #3c485a;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+}
+.mini-guide[hidden] { display: none; }
+.mini-guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.mini-guide-list {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mini-guide-item {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #2b3748;
+  background: #1d2735;
+  font-size: 14px;
+}
+.mini-guide-item.active { border-color: #d4a74f; background: #342c20; color: #f4d28d; }
+
+.player-footer { padding-top: 12px; flex-wrap: wrap; }
+.notice { font-size: 13px; line-height: 1.5; color: #aab4c2; margin: 6px 0 0; }
+#status, #iptv-status { font-size: 15px; color: #e5c47c; min-height: 22px; margin: 8px 0 0; }
+
+.episodes-panel { display: flex; flex-direction: column; }
+.list-head { padding: 2px 0 12px; }
+.list-head h2, .iptv-title h2, .settings-card h2 { font-size: 20px; margin: 0; }
+.list-head input, .iptv-sidebar input, .iptv-sidebar select, .tool-row input, .playlist-tools textarea, .settings-card input, .settings-card select, .settings-card textarea {
+  background: #0f1721;
+  border: 1px solid #435064;
+  border-radius: 7px;
+  color: #fff;
+  padding: 9px 12px;
+  font-size: 14px;
+}
+.mini-select {
+  background: #1a2432;
+  border: 1px solid #6e5e3e;
+  border-radius: 8px;
+  color: #f4d28d;
+  padding: 6px 8px;
+  font-size: 13px;
+  font-weight: bold;
+  min-height: 40px;
+}
+.list-head input { width: 150px; min-width: 0; }
+.episodes, .channel-list { overflow: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+
+.episode {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid #2b3748;
+  background: #202c3a;
+  border-radius: 9px;
+  padding: 11px;
+}
+.episode .number {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  display: grid;
+  place-items: center;
+  background: #334254;
+  border-radius: 7px;
+  color: #e2bd71;
+  font-weight: bold;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.episode-body { flex: 1; min-width: 0; }
+.episode .ep-title { display: block; font-size: 15px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.episode .ep-meta { display: block; font-size: 12px; color: #b5bdc8; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.episode .ep-meta.watched { color: #7be098; font-weight: bold; }
+.ep-progress {
+  margin-top: 5px;
+  height: 4px;
+  border-radius: 2px;
+  background: #324052;
+  overflow: hidden;
+}
+.ep-progress > span { display: block; height: 100%; background: #d4a74f; }
+.episode.active, .channel-row.active { border-color: #d4a74f; background: #342c20; }
+.episode.active .number { background: #d4a74f; color: #17130d; }
+
+.iptv-view {
+  grid-template-columns: 370px minmax(0, 1fr);
+  gap: 20px;
+  padding: 18px 4.5%;
+}
+.iptv-sidebar { display: flex; flex-direction: column; gap: 10px; }
+.iptv-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.iptv-title span { font-size: 12px; color: #d6b56e; font-weight: bold; font-variant-numeric: tabular-nums; }
+.playlist-switcher { display: flex; gap: 8px; }
+.playlist-switcher select { flex: 1; min-width: 0; }
+.iptv-sidebar input, .iptv-sidebar select { width: 100%; min-height: 42px; }
+.channel-actions { display: flex; gap: 8px; }
+.channel-actions .control { flex: 1; }
+.channel-list { flex: 1; min-height: 100px; }
+
+.channel-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #2b3748;
+  background: #202c3a;
+  border-radius: 9px;
+  padding: 5px;
+}
+.channel-select {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 7px;
+  border-radius: 6px;
+}
+.channel-fav {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border: 0;
+  background: transparent;
+  color: #e6bd70;
+  font-size: 19px;
+  border-radius: 6px;
+}
+.channel-logo { width: 32px; height: 32px; object-fit: contain; background: #fff; border-radius: 5px; flex: 0 0 32px; }
+.channel-name { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.channel-group { display: block; font-size: 12px; color: #aeb8c4; margin-top: 2px; }
+.empty { color: #aeb8c4; font-size: 14px; line-height: 1.5; padding: 10px; }
+
+.iptv-main { display: flex; flex-direction: column; gap: 10px; }
+.iptv-player-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.iptv-head-text { min-width: 0; }
+.iptv-player-head strong { font-size: 20px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.iptv-player-head p { margin: 3px 0 0; color: #aeb8c4; font-size: 14px; }
+
+.iptv-player-wrap {
+  flex: 1;
+  min-height: 200px;
+  background: #05070a;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.iptv-stage { position: relative; flex: 1; min-height: 0; background: #000; }
+.iptv-stage video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+.iptv-player-wrap.playing #iptv-placeholder { display: none; }
+
+.media-controls {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px;
+  background: #111923;
+  border-top: 1px solid #243040;
+}
+.media-controls .control { min-height: 38px; padding: 6px 11px; }
+.media-time { font-size: 13px; color: #f0d69f; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.seek { flex: 1; min-width: 100px; accent-color: #d4a74f; height: 24px; cursor: pointer; }
+.player-wrap:not(.hls-active) #episode-controls { display: none; }
+.iptv-player-wrap:not(.playing) #iptv-controls { opacity: 0.55; }
+
+.player-wrap.fullscreen, .iptv-player-wrap.fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  border-radius: 0;
+}
+
+.playlist-tools { display: flex; flex-direction: column; gap: 8px; }
+.tool-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.tool-row input { flex: 1; min-width: 150px; }
+.playlist-tools textarea, .settings-card textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 58px;
+  max-height: 110px;
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.settings-view { padding: 20px 4.5%; overflow: auto; }
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-content: start;
+}
+.settings-card { display: flex; flex-direction: column; gap: 12px; }
+.settings-wide { grid-column: 1 / -1; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #cbd5e1; }
+.field input, .field select { width: 100%; min-height: 44px; }
+
+.digit-osd {
+  position: fixed;
+  top: 90px;
+  right: 5%;
+  z-index: 120;
+  background: rgba(16, 21, 29, 0.94);
+  border: 2px solid #d4a74f;
+  border-radius: 10px;
+  padding: 12px 20px;
+  font-size: 28px;
+  font-weight: bold;
+  color: #f4d28d;
+  font-variant-numeric: tabular-nums;
+}
+.digit-osd[hidden] { display: none; }
+
+.remote-drawer {
+  position: fixed;
+  top: 84px;
+  right: 20px;
+  bottom: 52px;
+  width: 264px;
+  z-index: 110;
+  background: rgba(16, 21, 29, 0.97);
+  border: 1px solid #d4a74f;
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: auto;
+}
+.remote-drawer[hidden] { display: none; }
+.remote-head { display: flex; align-items: center; justify-content: space-between; font-size: 15px; }
+.remote-head .control { min-height: 32px; padding: 4px 10px; }
+.remote-grid-top, .remote-media { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.dpad, .numpad, .remote-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.r-btn {
+  min-height: 40px;
+  border-radius: 8px;
+  border: 1px solid #3c485a;
+  background: #222d3d;
+  color: #f3efe6;
+  font-size: 13px;
+  font-weight: bold;
+}
+.r-btn:hover { border-color: #d4a74f; }
+.r-ok { background: #c29340; color: #14100b; border-color: #e4bd72; }
+.r-red { background: #7f1d1d; border-color: #dc2626; }
+.r-green { background: #14532d; border-color: #16a34a; }
+.r-yellow { background: #78350f; border-color: #d97706; }
+.r-blue { background: #1e3a8a; border-color: #2563eb; }
+
+.remote-bar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 8px 4.5%;
+  background: #141c26;
+  border-top: 1px solid #2a3545;
+  font-size: 12px;
+  color: #aeb8c4;
+}
+.remote-bar span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.key-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.key-dot.red { background: #dc2626; }
+.key-dot.green { background: #16a34a; }
+.key-dot.yellow { background: #d97706; }
+.key-dot.blue { background: #2563eb; }
+
+@media (max-width: 980px) {
+  #episodes-view { grid-template-columns: minmax(0, 1fr) 290px; padding: 14px; gap: 12px; }
+  .iptv-view { grid-template-columns: 290px minmax(0, 1fr); padding: 14px; gap: 12px; }
+  .settings-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 680px) {
+  #episodes-view, .iptv-view { grid-template-columns: 1fr; grid-template-rows: minmax(260px, 1fr) 220px; }
+  .iptv-view { grid-template-rows: 210px minmax(280px, 1fr); }
+  .tab { min-width: 110px; padding: 0 10px; font-size: 12px; }
+  .remote-bar { display: none; }
+}

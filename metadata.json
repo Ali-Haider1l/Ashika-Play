@@ -1,0 +1,6 @@
+{
+  "name": "Ashika webOS Studio",
+  "description": "Audit, fix, preview, and package the Salahuddin Ayyubi IPTV playlist webOS TV app into an installable IPK file.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
