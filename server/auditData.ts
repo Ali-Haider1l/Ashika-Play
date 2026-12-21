@@ -229,6 +229,149 @@ export const AUDIT_ISSUES: AuditIssue[] = [
     fix:
       'Added named playlist save/switch/delete controls plus a dedicated Settings tab with custom sync URL, remote profile selector, JSON backup/restore, and watched history reset.',
   },
+  {
+    id: 'in-app-update-notice',
+    severity: 'Medium',
+    file: 'webos-app/version.json + app.js',
+    line: 'v1.5.0 upgrade',
+    title: 'In-app update notice via version.json',
+    problem:
+      'Users on TV had no way to know when a newer IPK build was released on GitHub.',
+    fix:
+      'Added version.json manifest and semver comparison on startup and from Settings, showing a dismissible update banner with a release link.',
+  },
+  {
+    id: 'season-language-switcher',
+    severity: 'Medium',
+    file: 'webos-app/index.html + app.js',
+    line: 'v1.5.0 upgrade',
+    title: 'Season & language pack switcher (Urdu, Bangla Dubbed, Custom)',
+    problem:
+      'The app only supported a single hardcoded episode feed with no switcher for dubbed editions or future seasons.',
+    fix:
+      'Added a Series Pack dropdown (Urdu S1, Bangla Dub, plus user-added custom JSON packs saved in localStorage).',
+  },
+  {
+    id: 'artwork-and-xmltv-epg',
+    severity: 'Medium',
+    file: 'webos-app/ep-artwork.js + iptv-core.js',
+    line: 'v1.5.0 upgrade',
+    title: 'Offline SVG episode artwork & XMLTV EPG Now/Next guide',
+    problem:
+      'Text-only episode rows lacked visual artwork and IPTV channels had no program schedule.',
+    fix:
+      'Added an offline SVG poster generator (zero broken thumbnails) and an ES5-safe XMLTV parser powering inline Now/Next lines and a full EPG modal.',
+  },
+  {
+    id: 'pin-parental-lock',
+    severity: 'High',
+    file: 'webos-app/index.html + app.js',
+    line: 'v1.5.0 upgrade',
+    title: '4-digit PIN parental lock with TV remote numpad unlock',
+    problem:
+      'Families had no way to lock Settings or sensitive IPTV groups on a shared living-room TV.',
+    fix:
+      'Added salted-hash 4-digit PIN protection for Settings and keyword-matched IPTV groups (Adult, 18+, Locked), unlockable with physical remote 0–9 keys.',
+  },
+  {
+    id: 'lan-phone-remote-bridge',
+    severity: 'High',
+    file: 'scripts/phone-remote-bridge.mjs + app.js',
+    line: 'v1.5.0 upgrade',
+    title: 'Zero-dependency LAN Phone Remote Bridge (Wi-Fi controller)',
+    problem:
+      'Typing long URLs or navigating from across the room is tedious without a smartphone remote option.',
+    fix:
+      'Added a standalone Node.js SSE bridge serving a mobile web remote on local Wi-Fi, paired directly inside TV Settings with optional room code.',
+  },
+  {
+    id: 'external-subtitles-customizer',
+    severity: 'Medium',
+    file: 'webos-app/iptv-core.js + app.js',
+    line: 'v1.5.0 upgrade',
+    title: 'External .SRT / .VTT subtitle loader & appearance customizer',
+    problem:
+      'Streams without embedded captions offered no way to attach external subtitles or adjust readability.',
+    fix:
+      'Added an ES5-safe SRT/VTT cue parser with customizable size (Small/Medium/Large), color (White/Yellow/Cyan), and background opacity (0%/45%/80%).',
+  },
+  {
+    id: 'skip-intro-dimmer-picture',
+    severity: 'Medium',
+    file: 'webos-app/app.js + style.css',
+    line: 'v1.5.0 upgrade',
+    title: 'Skip Intro button, Night Dimmer / Audio Mode & Picture Presets',
+    problem:
+      'Viewers had to scrub past long intros manually and had no late-night dimming or picture tint controls.',
+    fix:
+      'Added configurable Skip Intro (+85s default), 0/25/50/75/95% Night Dimmer overlay, and CSS Picture Presets (Normal, Cinema Warm, Vivid, Low-Blue).',
+  },
+  {
+    id: 'history-stats-quickbar',
+    severity: 'Medium',
+    file: 'webos-app/app.js + index.html',
+    line: 'v1.5.0 upgrade',
+    title: 'Watch history, viewing stats & Quick Favourites Bar (1–9)',
+    problem:
+      'There was no consolidated recent-play log or quick-launch strip for favorite live channels.',
+    fix:
+      'Added a 40-entry watch history log with tracked minutes and a top Quick Bar pinning up to 9 favourite channels for one-click access.',
+  },
+  {
+    id: 'tv-diagnostics-overscan',
+    severity: 'Medium',
+    file: 'webos-app/app.js + style.css',
+    line: 'v1.5.0 upgrade',
+    title: 'TV Diagnostics panel & 5% overscan safe-area calibration guide',
+    problem:
+      'Troubleshooting codec support, storage usage, CDN latency, or TV edge clipping required developer tools.',
+    fix:
+      'Added an in-app Diagnostics card with live CDN latency ping test and a toggleable 5% overscan calibration frame.',
+  },
+  {
+    id: 'webos-legacy-css-grid-fix',
+    severity: 'Critical',
+    file: 'webos-app/style.css + index.html + app.js',
+    line: 'v1.5.1 hotfix',
+    title: 'Fixed blank TV screen on older LG webOS TVs & added + ADD PLAYLIST button',
+    problem:
+      'Older LG webOS TV browsers (< Chromium 57) drop display: grid, leaving .view.active stuck at display: none so no episodes appear. inset: 0 and 2-arg classList.toggle also fail on older firmware, and header/tab spacing clipped on 1280x720 TV screens.',
+    fix:
+      'Replaced all CSS Grid and inset: rules with -webkit-flex Flexbox and explicit top/right/bottom/left offsets, added instant synchronous window.ASHIKA_EPISODES rendering, replaced 2-arg classList.toggle, compacted header/tab sizing, and added + ADD PLAYLIST buttons and modal across all views.',
+  },
+  {
+    id: 'lg-32lm636bptb-webos5-tuning',
+    severity: 'High',
+    file: 'webos-app/appinfo.json + style.css + ep-artwork.js',
+    line: 'v1.5.2 TV profile',
+    title: 'Tuned for LG 32LM636BPTB (webOS 5, SDK 4.10.0, ARMv7 M3R_DVB_EU)',
+    problem:
+      'Running a 1920x1080 webOS canvas on a 1366x768 HD panel wastes ARMv7 RAM/GPU memory, main flex: 1 1 auto with absolute views can collapse main to 0px on Chromium 53/68, and inline SVG data URIs without explicit width/height can fail to paint.',
+    fix:
+      'Set native resolution to 1280x720 with tuned sidebars (340px/320px), switched main/views to normal-flow column flex propagation, and added explicit width="160" height="90" on SVG episode thumbnails. Verified H.264/AAC 720p HLS streams match hardware decode 1:1.',
+  },
+  {
+    id: 'back-button-and-search-focus-fix',
+    severity: 'Critical',
+    file: 'webos-app/app.js + remote-control.js',
+    line: 'v1.5.3 hotfix',
+    title: 'Fixed Back button stuck/blank screen & Universal Remote search-box focus trap',
+    problem:
+      'Pressing Back on LG webOS 5 could trigger window.history.back() after iframe resets or leave webkitFullscreenElement active, causing a blank stuck screen. On the Universal Remote, D-pad arrows returned null inside <input type="search">, trapping focus inside the search box.',
+    fix:
+      'Removed window.history.back(), added history-safe iframe replacement and full webkit fullscreen exit/events, made Back blur search boxes cleanly before returning to lists, allowed D-pad Up/Down and boundary Left/Right keys to escape single-line inputs, and tracked lastContentFocus for the on-screen Remote Drawer.',
+  },
+  {
+    id: 'mini-screen-video-and-fs-exit',
+    severity: 'Critical',
+    file: 'webos-app/index.html + style.css + app.js',
+    line: 'v1.5.4 hotfix',
+    title: 'Fixed blank mini-screen video & fullscreen exit trap on LG webOS 5',
+    problem:
+      'On Chromium 68 / LG webOS 5 hardware video hole-punching, placing <video> as a flex child with opaque backgrounds collapsed or hid the mini video box, while native requestFullscreen()/controls trapped playback in fullscreen without a visible exit button.',
+    fix:
+      'Isolated video/iframe inside dedicated .video-stage and .iptv-stage containers with absolute 100% sizing and transparent active backgrounds, switched to reliable CSS viewport fullscreen, removed duplicate native <video controls>, added visible ✕ EXIT FULLSCREEN buttons with dynamic labels, click/double-click toggles, and forced video-plane repaints.',
+  },
 ];
 
 export const TRACKED_FILES = [
@@ -236,8 +379,11 @@ export const TRACKED_FILES = [
   { key: 'index.html', label: 'webos-app/index.html', original: 'index.html', fixed: 'webos-app/index.html' },
   { key: 'style.css', label: 'webos-app/style.css', original: 'style.css', fixed: 'webos-app/style.css' },
   { key: 'iptv-core.js', label: 'webos-app/iptv-core.js', original: 'iptv-core.js', fixed: 'webos-app/iptv-core.js' },
+  { key: 'ep-artwork.js', label: 'webos-app/ep-artwork.js', original: 'ep-artwork.js', fixed: 'webos-app/ep-artwork.js' },
   { key: 'remote-control.js', label: 'webos-app/remote-control.js', original: 'remote-control.js', fixed: 'webos-app/remote-control.js' },
+  { key: 'version.json', label: 'webos-app/version.json', original: 'version.json', fixed: 'webos-app/version.json' },
   { key: 'app.js', label: 'webos-app/app.js', original: 'app.js', fixed: 'webos-app/app.js' },
+  { key: 'phone-remote-bridge.mjs', label: 'scripts/phone-remote-bridge.mjs', original: 'phone-remote-bridge.mjs', fixed: 'scripts/phone-remote-bridge.mjs' },
   { key: 'validate-webos.mjs', label: 'scripts/validate-webos.mjs', original: 'validate-webos.mjs', fixed: 'scripts/validate-webos.mjs' },
   { key: 'test-iptv.mjs', label: 'scripts/test-iptv.mjs', original: 'test-iptv.mjs', fixed: 'scripts/test-iptv.mjs' },
   { key: 'refresh-hls.mjs', label: 'scripts/refresh-hls.mjs', original: 'refresh-hls.mjs', fixed: 'scripts/refresh-hls.mjs' },

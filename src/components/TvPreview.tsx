@@ -34,11 +34,31 @@ interface TvPreviewProps {
   onCheckStreams: () => void;
   onRefreshStreams: () => void;
   onDownloadM3u: () => void;
+  onOpenPlaylist?: () => void;
   lastRefreshedAt: string | null;
 }
 
 const ASPECT_MODES = ['object-contain', 'object-fill', 'object-cover'] as const;
 const ASPECT_LABELS = ['Fit', 'Fill', 'Zoom'] as const;
+const DIMMER_LEVELS = [0, 0.25, 0.5, 0.75, 0.95] as const;
+const PICTURE_MODES = ['none', 'contrast(1.06) saturate(0.95) sepia(0.14)', 'contrast(1.12) saturate(1.25) brightness(1.04)', 'sepia(0.28) brightness(0.9) contrast(1.02)'] as const;
+const PICTURE_LABELS = ['Normal', 'Cinema', 'Vivid', 'Low-Blue'] as const;
+
+function episodePosterUri(num: number): string {
+  const ep = String(num).padStart(2, '0');
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90">` +
+    `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">` +
+    `<stop offset="0%" stop-color="#172130"/><stop offset="100%" stop-color="#0b1017"/>` +
+    `</linearGradient></defs>` +
+    `<rect width="160" height="90" fill="url(#g)"/>` +
+    `<rect x="0" y="0" width="160" height="3" fill="#d5a34a"/>` +
+    `<text x="12" y="25" fill="#d6b56e" font-family="Arial,sans-serif" font-size="9" font-weight="bold" letter-spacing="1.2">SALAHUDDIN</text>` +
+    `<text x="12" y="64" fill="#f5e9cc" font-family="Arial,sans-serif" font-size="30" font-weight="bold">EP ${ep}</text>` +
+    `<rect x="12" y="72" width="38" height="3" rx="1.5" fill="#d5a34a"/>` +
+    `</svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
 
 export function TvPreview({
   episodes,
@@ -51,6 +71,7 @@ export function TvPreview({
   onCheckStreams,
   onRefreshStreams,
   onDownloadM3u,
+  onOpenPlaylist,
   lastRefreshedAt,
 }: TvPreviewProps) {
   const [sidebarMode, setSidebarMode] = useState<'episodes' | 'iptv'>('episodes');
@@ -90,6 +111,9 @@ export function TvPreview({
   const [duration, setDuration] = useState(0);
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
   const [aspectIndex, setAspectIndex] = useState<number>(0);
+  const [dimmerIdx, setDimmerIdx] = useState<number>(0);
+  const [pictureIdx, setPictureIdx] = useState<number>(0);
+  const [showOverscan, setShowOverscan] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState(
     'Select an episode or type a number (0–9) using the Universal Remote.'
   );
@@ -552,6 +576,31 @@ export function TvPreview({
         setSidebarMode((m) => (m === 'episodes' ? 'iptv' : 'episodes'));
         setLastCommandLabel('Blue: Switch Tab');
         break;
+      case 'SKIP_INTRO':
+        seekBy(85);
+        setLastCommandLabel('Skip Intro (+85s)');
+        break;
+      case 'DIMMER':
+        setDimmerIdx((i) => {
+          const next = (i + 1) % DIMMER_LEVELS.length;
+          const pct = Math.round(DIMMER_LEVELS[next] * 100);
+          setLastCommandLabel(pct > 0 ? `Dimmer ${pct}%` : 'Dimmer Off');
+          return next;
+        });
+        break;
+      case 'PICTURE':
+        setPictureIdx((i) => {
+          const next = (i + 1) % PICTURE_MODES.length;
+          setLastCommandLabel(`Picture: ${PICTURE_LABELS[next]}`);
+          return next;
+        });
+        break;
+      case 'OVERSCAN':
+        setShowOverscan((v) => {
+          setLastCommandLabel(!v ? '5% Safe Area On' : '5% Safe Area Off');
+          return !v;
+        });
+        break;
     }
   }
 
@@ -582,6 +631,15 @@ export function TvPreview({
       } else if (e.key === 'm' || e.key === 'M') {
         e.preventDefault();
         handleRemoteCommand('MUTE');
+      } else if (e.key === 'n' || e.key === 'N') {
+        e.preventDefault();
+        handleRemoteCommand('SKIP_INTRO');
+      } else if (e.key === 'd' || e.key === 'D') {
+        e.preventDefault();
+        handleRemoteCommand('DIMMER');
+      } else if (e.key === 'p' || e.key === 'P') {
+        e.preventDefault();
+        handleRemoteCommand('PICTURE');
       } else if (e.key === ' ' && activeUrl) {
         e.preventDefault();
         handleRemoteCommand('PLAY_PAUSE');
@@ -615,6 +673,24 @@ export function TvPreview({
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0 flex-wrap">
+              <button
+                type="button"
+                onClick={() => handleRemoteCommand('DIMMER')}
+                className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  dimmerIdx > 0
+                    ? 'bg-[#2a2318] border-[#d5a34a] text-[#f3d18d]'
+                    : 'bg-[#1a222e] border-[#2e394a] text-[#e2e8f0] hover:border-[#d5a34a]'
+                }`}
+              >
+                {dimmerIdx > 0 ? `Dim ${Math.round(DIMMER_LEVELS[dimmerIdx] * 100)}%` : 'Dim'}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRemoteCommand('PICTURE')}
+                className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#2e394a] bg-[#1a222e] text-[#e2e8f0] hover:border-[#d5a34a] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {PICTURE_LABELS[pictureIdx]}
+              </button>
               <button
                 type="button"
                 onClick={() => handleRemoteCommand('ASPECT')}
@@ -677,6 +753,7 @@ export function TvPreview({
               <video
                 ref={videoRef}
                 playsInline
+                style={{ filter: PICTURE_MODES[pictureIdx] }}
                 className={`w-full h-full ${ASPECT_MODES[aspectIndex]} bg-black`}
                 onPlay={() => {
                   setIsPlaying(true);
@@ -815,6 +892,21 @@ export function TvPreview({
                   </div>
                 </div>
               )}
+
+              {dimmerIdx > 0 && (
+                <div
+                  className="absolute inset-0 bg-black pointer-events-none z-10"
+                  style={{ opacity: DIMMER_LEVELS[dimmerIdx] }}
+                />
+              )}
+
+              {showOverscan && (
+                <div className="absolute inset-[5%] border-2 border-dashed border-[#e8bd69] pointer-events-none z-30 flex items-start justify-center pt-1.5">
+                  <span className="px-2 py-0.5 rounded bg-[#0d1117]/90 text-[10px] font-semibold text-[#f3d18d]">
+                    5% TV Overscan Safe Area
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5 bg-[#0f141c] border-t border-[#1e2733]">
@@ -847,6 +939,14 @@ export function TvPreview({
               >
                 <span>10s</span>
                 <RotateCw className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRemoteCommand('SKIP_INTRO')}
+                disabled={!activeUrl}
+                className="px-2.5 py-1.5 text-xs font-medium rounded-md bg-[#1a222e] border border-[#6e5629] text-[#f3d18d] hover:border-[#d5a34a] disabled:opacity-40 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Skip +85s
               </button>
 
               <span className="font-mono text-xs text-[#e5c47c] tabular-nums whitespace-nowrap shrink-0 px-1">
@@ -946,7 +1046,7 @@ export function TvPreview({
             </div>
           </div>
           <p className="text-xs text-[#7c899c] mt-2">
-            Shortcuts: 0–9 (Jump) · U (Remote) · I (Guide) · M (Mute) · Space (Play/Pause) · F (Fullscreen) · PageUp/Down (CH±).
+            Shortcuts: 0–9 (Jump) · N (Skip Intro) · D (Dimmer) · P (Picture) · U (Remote) · I (Guide) · M (Mute) · Space (Play/Pause) · F (Fullscreen) · PageUp/Down (CH±).
           </p>
         </section>
 
@@ -982,6 +1082,16 @@ export function TvPreview({
               IPTV ({channels.length})
             </button>
           </div>
+
+          {onOpenPlaylist && (
+            <button
+              type="button"
+              onClick={onOpenPlaylist}
+              className="w-full mb-2.5 py-1.5 px-3 text-xs font-semibold rounded-lg bg-[#d5a34a] text-[#14100b] hover:bg-[#e3b65d] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              + Add Playlist
+            </button>
+          )}
 
           <div className="relative mb-2.5">
             <Search className="w-3.5 h-3.5 text-[#7c899c] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1047,17 +1157,11 @@ export function TvPreview({
                           : 'bg-[#1a222e] border-[#252f3e] text-[#dbe2eb] hover:border-[#3c4a60]'
                       }`}
                     >
-                      <span
-                        className={`w-8 h-8 rounded-md flex items-center justify-center text-xs font-mono font-semibold tabular-nums shrink-0 ${
-                          active
-                            ? 'bg-[#d5a34a] text-[#14100b]'
-                            : prog?.watched
-                            ? 'bg-[#1b3324] text-[#4ade80]'
-                            : 'bg-[#263142] text-[#e5c47c]'
-                        }`}
-                      >
-                        {prog?.watched ? '✓' : String(ep.number).padStart(2, '0')}
-                      </span>
+                      <img
+                        src={episodePosterUri(ep.number)}
+                        alt=""
+                        className="w-14 h-8 rounded object-cover border border-[#334155] shrink-0"
+                      />
                       <span className="flex-1 min-w-0">
                         <span className="block text-xs font-medium truncate">{ep.title}</span>
                         <span className="block text-[11px] text-[#8b98aa] tabular-nums mt-0.5">

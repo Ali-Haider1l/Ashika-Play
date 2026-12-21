@@ -13,21 +13,34 @@
       <span class="mark" aria-hidden="true">A</span>
       <div>
         <strong>ASHIKA PLAYER</strong>
-        <small>IPTV · SERIES · UNIVERSAL REMOTE</small>
+        <small>IPTV · SERIES · UNIVERSAL REMOTE · v1.5.4</small>
       </div>
     </div>
     <div class="header-actions">
       <span id="sleep-indicator" class="sleep-indicator" hidden></span>
+      <span id="bridge-indicator" class="sleep-indicator" hidden></span>
+      <button id="dimmer-btn" class="control" type="button" title="Night dimmer / audio mode">DIM: OFF</button>
       <button id="toggle-remote" class="control" type="button">⊞ REMOTE</button>
       <button id="sync-remote" class="control" type="button">↻ SYNC</button>
       <span id="count">30 EPISODES</span>
     </div>
   </header>
 
+  <div id="update-banner" class="update-banner" hidden role="status">
+    <span id="update-text">A newer version of Ashika Player is available.</span>
+    <div class="overlay-actions">
+      <button id="update-open-btn" class="control primary" type="button">VIEW RELEASE</button>
+      <button id="update-dismiss-btn" class="control" type="button">DISMISS</button>
+    </div>
+  </div>
+
   <nav class="top-tabs" aria-label="Player sections">
     <button class="tab active" id="tab-episodes" type="button">SERIES EPISODES</button>
     <button class="tab" id="tab-iptv" type="button">IPTV PLAYER</button>
     <button class="tab" id="tab-settings" type="button">SETTINGS</button>
+    <div class="tab-spacer"></div>
+    <button class="tab-util primary" id="open-add-playlist-btn" type="button">+ ADD PLAYLIST</button>
+    <button class="tab-util" id="epg-open-btn" type="button">EPG GUIDE</button>
   </nav>
 
   <main>
@@ -37,6 +50,7 @@
           <button id="back-list" class="control" type="button">← LIST</button>
           <strong id="now-title">Select an episode</strong>
           <div class="head-controls">
+            <button id="picture-btn" class="control" type="button" title="Picture preset">NORMAL</button>
             <button id="aspect-btn" class="control" type="button">FIT</button>
             <button id="guide-btn" class="control" type="button">≡ GUIDE</button>
             <button id="fullscreen" class="control" type="button">⛶ FULLSCREEN</button>
@@ -49,35 +63,43 @@
         </div>
 
         <div id="player-wrap" class="player-wrap">
-          <div id="placeholder">
-            <div class="play-icon" aria-hidden="true">▶</div>
-            <h2>Choose an episode</h2>
-            <p>Select an episode or type a number (0–9) on any remote to jump directly.</p>
-          </div>
-
-          <video id="episode-video" controls playsinline preload="metadata"></video>
-
-          <div id="countdown-overlay" class="overlay-card" hidden>
-            <strong id="countdown-title">Up next</strong>
-            <p id="countdown-text">Starting next episode in 10s…</p>
-            <div class="overlay-actions">
-              <button id="countdown-play-now" class="control primary" type="button">PLAY NOW</button>
-              <button id="countdown-cancel" class="control" type="button">CANCEL</button>
+          <div class="video-stage" id="episode-stage">
+            <div id="placeholder">
+              <div class="play-icon" aria-hidden="true">▶</div>
+              <h2>Choose an episode</h2>
+              <p>Select an episode, switch series packs, or type a number (0–9) on any remote to jump directly.</p>
             </div>
-          </div>
 
-          <div id="mini-guide" class="mini-guide" hidden>
-            <div class="mini-guide-head">
-              <strong>Quick Episode Guide</strong>
-              <button id="mini-guide-close" class="control" type="button">✕ CLOSE</button>
+            <video id="episode-video" playsinline webkit-playsinline preload="metadata"></video>
+            <iframe id="provider" title="Episode provider fallback player" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+
+            <button id="episode-exit-fs" class="control primary exit-fs-btn" type="button">✕ EXIT FULLSCREEN</button>
+
+            <div id="sub-overlay" class="sub-overlay sub-medium sub-white sub-bg-45" hidden aria-live="off"></div>
+
+            <div id="countdown-overlay" class="overlay-card" hidden>
+              <strong id="countdown-title">Up next</strong>
+              <p id="countdown-text">Starting next episode in 10s…</p>
+              <div class="overlay-actions">
+                <button id="countdown-play-now" class="control primary" type="button">PLAY NOW</button>
+                <button id="countdown-cancel" class="control" type="button">CANCEL</button>
+              </div>
             </div>
-            <div id="mini-guide-list" class="mini-guide-list"></div>
+
+            <div id="mini-guide" class="mini-guide" hidden>
+              <div class="mini-guide-head">
+                <strong>Quick Episode Guide</strong>
+                <button id="mini-guide-close" class="control" type="button">✕ CLOSE</button>
+              </div>
+              <div id="mini-guide-list" class="mini-guide-list"></div>
+            </div>
           </div>
 
           <div class="media-controls" id="episode-controls" aria-label="Episode playback controls">
             <button class="control" id="episode-rewind" type="button" aria-label="Rewind 10 seconds">↶ 10s</button>
             <button class="control" id="episode-play" type="button" aria-label="Play or pause">▶ PLAY</button>
             <button class="control" id="episode-forward" type="button" aria-label="Forward 10 seconds">10s ↷</button>
+            <button class="control" id="skip-intro-btn" type="button" title="Skip intro">SKIP +85s</button>
             <span class="media-time" id="episode-time">0:00 / 0:00</span>
             <input id="episode-seek" class="seek" type="range" min="0" max="1000" value="0" aria-label="Seek episode">
             <select id="speed-select" class="mini-select" aria-label="Playback speed">
@@ -88,9 +110,8 @@
               <option value="2">2.0x</option>
             </select>
             <button class="control" id="episode-track-btn" type="button" title="Cycle subtitle/audio track">CC</button>
-            <button class="control" id="episode-fullscreen" type="button" aria-label="Fullscreen">⛶</button>
+            <button class="control" id="episode-fullscreen" type="button" aria-label="Fullscreen">⛶ FULL</button>
           </div>
-          <iframe id="provider" title="Episode provider fallback player" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
         </div>
 
         <div class="player-footer">
@@ -109,6 +130,13 @@
           <h2>Episodes</h2>
           <input id="search" type="search" placeholder="Search…" aria-label="Search episodes">
         </div>
+        <div class="series-row">
+          <select id="series-select" aria-label="Select season or language pack">
+            <option value="urdu-s1">Salahuddin Ayyubi · Urdu (S1)</option>
+            <option value="bangla-dub">Salahuddin Ayyubi · Bangla Dub</option>
+          </select>
+          <button id="series-add-pack-btn" class="control primary" type="button" title="Add playlist or series pack">+</button>
+        </div>
         <div id="episodes" class="episodes"></div>
       </aside>
     </div>
@@ -122,6 +150,7 @@
 
         <div class="playlist-switcher">
           <select id="playlist-select" aria-label="Switch saved playlist"></select>
+          <button id="iptv-add-playlist-btn" class="control primary" type="button" title="Add new playlist">+ ADD</button>
           <button id="delete-playlist" class="control" type="button" title="Delete selected custom playlist">✕</button>
         </div>
 
@@ -133,6 +162,7 @@
           <button id="show-all" class="control selected" type="button">ALL</button>
           <button id="show-favs" class="control" type="button">★ FAVOURITES</button>
         </div>
+        <div id="quick-bar" class="quick-bar" hidden aria-label="Quick favourite channels"></div>
         <div id="channel-list" class="channel-list">
           <p class="empty">Import an M3U playlist to start watching.</p>
         </div>
@@ -143,18 +173,23 @@
           <div class="iptv-head-text">
             <strong id="channel-title">IPTV Player</strong>
             <p id="channel-subtitle">Load your own M3U or M3U8 playlist.</p>
+            <p id="channel-epg" class="epg-line"></p>
           </div>
-          <button id="iptv-fullscreen-top" class="control" type="button">⛶ FULLSCREEN</button>
+          <div class="head-controls">
+            <button id="iptv-epg-btn" class="control" type="button">EPG</button>
+            <button id="iptv-fullscreen-top" class="control" type="button">⛶ FULLSCREEN</button>
+          </div>
         </div>
 
         <div id="iptv-player-wrap" class="iptv-player-wrap">
           <div class="iptv-stage">
-            <video id="iptv-video" controls playsinline preload="none"></video>
+            <video id="iptv-video" playsinline webkit-playsinline preload="none"></video>
             <div id="iptv-placeholder">
               <div class="play-icon" aria-hidden="true">▶</div>
               <h2>Ready for live TV</h2>
               <p>Select a channel or import a playlist. HLS (.m3u8) is recommended for LG webOS.</p>
             </div>
+            <button id="iptv-exit-fs" class="control primary exit-fs-btn" type="button">✕ EXIT FULLSCREEN</button>
           </div>
           <div class="media-controls" id="iptv-controls" aria-label="IPTV playback controls">
             <button class="control" id="iptv-rewind" type="button" aria-label="Rewind 10 seconds">↶ 10s</button>
@@ -162,7 +197,7 @@
             <button class="control" id="iptv-forward" type="button" aria-label="Forward 10 seconds">10s ↷</button>
             <span class="media-time" id="iptv-time">0:00 / 0:00</span>
             <input id="iptv-seek" class="seek" type="range" min="0" max="1000" value="0" aria-label="Seek stream">
-            <button class="control" id="iptv-fullscreen" type="button" aria-label="Fullscreen">⛶</button>
+            <button class="control" id="iptv-fullscreen" type="button" aria-label="Fullscreen">⛶ FULL</button>
           </div>
         </div>
 
@@ -189,8 +224,7 @@
     <section id="settings-view" class="view settings-view">
       <div class="settings-grid">
         <section class="settings-card">
-          <h2>Universal Remote Control</h2>
-          <p class="notice">Choose which TV remote keymap to apply alongside the on-screen universal remote drawer.</p>
+          <h2>Universal Remote &amp; Playback</h2>
           <label class="field">
             <span>Remote Profile</span>
             <select id="remote-profile-select">
@@ -203,35 +237,188 @@
           </label>
           <p id="remote-profile-desc" class="notice"></p>
 
-          <label class="field">
-            <span>Sleep Timer</span>
-            <select id="sleep-select">
-              <option value="0">Off</option>
-              <option value="15">15 minutes</option>
-              <option value="30">30 minutes</option>
-              <option value="60">60 minutes</option>
-              <option value="90">90 minutes</option>
-            </select>
-          </label>
+          <div class="field-row">
+            <label class="field">
+              <span>Sleep Timer</span>
+              <select id="sleep-select">
+                <option value="0">Off</option>
+                <option value="15">15 minutes</option>
+                <option value="30">30 minutes</option>
+                <option value="60">60 minutes</option>
+                <option value="90">90 minutes</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Skip Intro (seconds)</span>
+              <input id="skip-intro-input" type="number" min="15" max="300" step="5" value="85">
+            </label>
+          </div>
+
+          <div class="field-row">
+            <label class="field">
+              <span>Night Dimmer</span>
+              <select id="dimmer-select">
+                <option value="0">Off</option>
+                <option value="0.25">25% Dim</option>
+                <option value="0.5">50% Night</option>
+                <option value="0.75">75% Dark</option>
+                <option value="0.95">95% Audio Mode</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Picture Preset</span>
+              <select id="picture-select">
+                <option value="normal">Normal</option>
+                <option value="cinema">Cinema Warm</option>
+                <option value="vivid">Vivid</option>
+                <option value="lowblue">Night Low-Blue</option>
+              </select>
+            </label>
+          </div>
         </section>
 
         <section class="settings-card">
-          <h2>Remote Playlist Sync URL</h2>
-          <p class="notice">Used on startup and when pressing GREEN or SYNC. Point to your forked GitHub raw episodes.json if desired.</p>
+          <h2>Playlist Sync, Updates &amp; Series Packs</h2>
           <label class="field">
             <span>Episodes JSON URL</span>
             <input id="remote-url-input" type="url" placeholder="https://raw.githubusercontent.com/.../episodes.json">
           </label>
+          <label class="field">
+            <span>Update Check URL (version.json)</span>
+            <input id="version-url-input" type="url" placeholder="https://raw.githubusercontent.com/.../version.json">
+          </label>
           <div class="tool-row">
-            <button id="save-remote-url" class="control primary" type="button">SAVE SYNC URL</button>
+            <button id="save-remote-url" class="control primary" type="button">SAVE URLS</button>
+            <button id="check-update-btn" class="control" type="button">CHECK UPDATES</button>
             <button id="reset-remote-url" class="control" type="button">RESET DEFAULT</button>
+          </div>
+
+          <div class="field-row">
+            <input id="custom-pack-name" type="text" placeholder="Pack name (e.g. Season 2)">
+            <input id="custom-pack-url" type="url" placeholder="https://.../episodes.json">
+            <button id="add-pack-btn" class="control" type="button">ADD PACK</button>
           </div>
           <p id="settings-status" class="notice"></p>
         </section>
 
+        <section class="settings-card">
+          <h2>Parental Lock (4-Digit PIN)</h2>
+          <p class="notice">Protect Settings and restricted IPTV groups (e.g. Adult, 18+, Locked). Supports TV remote 0–9 keys.</p>
+          <div class="field-row">
+            <label class="field">
+              <span>New 4-Digit PIN</span>
+              <input id="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
+            </label>
+            <label class="field">
+              <span>Locked Keywords (comma-separated)</span>
+              <input id="pin-keywords-input" type="text" placeholder="adult, 18+, locked">
+            </label>
+          </div>
+          <div class="tool-row">
+            <button id="pin-save-btn" class="control primary" type="button">ENABLE / UPDATE PIN</button>
+            <button id="pin-lock-settings-btn" class="control" type="button">LOCK SETTINGS: OFF</button>
+            <button id="pin-disable-btn" class="control" type="button">DISABLE PIN</button>
+          </div>
+          <p id="pin-status" class="notice"></p>
+        </section>
+
+        <section class="settings-card">
+          <h2>LAN Phone Remote Bridge</h2>
+          <p class="notice">Run <span class="mono">node scripts/phone-remote-bridge.mjs</span> on a computer on the same Wi-Fi, then enter its address below.</p>
+          <div class="field-row">
+            <label class="field">
+              <span>Bridge URL</span>
+              <input id="bridge-url-input" type="url" placeholder="http://192.168.1.50:8787">
+            </label>
+            <label class="field">
+              <span>Room Code (optional)</span>
+              <input id="bridge-code-input" type="text" maxlength="12" placeholder="ashika">
+            </label>
+          </div>
+          <div class="tool-row">
+            <button id="bridge-connect-btn" class="control primary" type="button">CONNECT BRIDGE</button>
+            <button id="bridge-disconnect-btn" class="control" type="button">DISCONNECT</button>
+          </div>
+          <p id="bridge-status" class="notice">Status: Disconnected.</p>
+        </section>
+
+        <section class="settings-card">
+          <h2>Subtitles (.SRT / .VTT)</h2>
+          <div class="field-row">
+            <label class="field">
+              <span>Size</span>
+              <select id="sub-size-select">
+                <option value="small">Small</option>
+                <option value="medium" selected>Medium</option>
+                <option value="large">Large</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Color</span>
+              <select id="sub-color-select">
+                <option value="white" selected>White</option>
+                <option value="yellow">Yellow</option>
+                <option value="cyan">Cyan</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Background</span>
+              <select id="sub-bg-select">
+                <option value="0">None</option>
+                <option value="45" selected>45%</option>
+                <option value="80">80%</option>
+              </select>
+            </label>
+          </div>
+          <div class="field-row">
+            <input id="sub-url-input" type="url" placeholder="https://example.com/episode.vtt or .srt">
+            <button id="sub-load-url-btn" class="control" type="button">LOAD URL</button>
+          </div>
+          <textarea id="sub-paste-input" rows="2" placeholder="Or paste .srt / .vtt subtitle text here…"></textarea>
+          <div class="tool-row">
+            <button id="sub-apply-btn" class="control primary" type="button">APPLY SUBTITLES</button>
+            <button id="sub-clear-btn" class="control" type="button">CLEAR</button>
+          </div>
+          <p id="sub-status" class="notice">No external subtitles loaded.</p>
+        </section>
+
+        <section class="settings-card">
+          <h2>XMLTV EPG Guide Source</h2>
+          <p class="notice">Load an XMLTV (.xml) guide URL or paste sample XML to see Now/Next programs on IPTV channels.</p>
+          <div class="field-row">
+            <input id="epg-url-input" type="url" placeholder="https://example.com/guide.xml">
+            <button id="epg-load-url-btn" class="control primary" type="button">LOAD XMLTV</button>
+          </div>
+          <textarea id="epg-paste-input" rows="2" placeholder="Or paste XMLTV &lt;tv&gt;&lt;programme&gt;...&lt;/programme&gt;&lt;/tv&gt; text…"></textarea>
+          <div class="tool-row">
+            <button id="epg-apply-btn" class="control" type="button">PARSE XML</button>
+            <button id="epg-clear-btn" class="control" type="button">CLEAR EPG</button>
+          </div>
+          <p id="epg-status" class="notice">No EPG loaded.</p>
+        </section>
+
+        <section class="settings-card">
+          <h2>TV Diagnostics &amp; Calibration</h2>
+          <pre id="diag-output" class="diag-box">Checking device…</pre>
+          <div class="tool-row">
+            <button id="diag-refresh-btn" class="control" type="button">REFRESH DIAGNOSTICS</button>
+            <button id="diag-ping-btn" class="control primary" type="button">TEST CDN LATENCY</button>
+            <button id="overscan-toggle-btn" class="control" type="button">5% SAFE AREA: OFF</button>
+          </div>
+        </section>
+
+        <section class="settings-card">
+          <h2>Watch History &amp; Stats</h2>
+          <p id="stats-summary" class="notice">No viewing history yet.</p>
+          <div id="history-list" class="history-list"></div>
+          <div class="tool-row">
+            <button id="clear-history-btn" class="control" type="button">CLEAR HISTORY</button>
+          </div>
+        </section>
+
         <section class="settings-card settings-wide">
-          <h2>Backup, Restore &amp; Watched History</h2>
-          <p class="notice">Export or restore your favourites, watched progress, playlists, and remote settings as JSON.</p>
+          <h2>Backup, Restore &amp; Watched Progress</h2>
+          <p class="notice">Export or restore your favourites, watched progress, watch history, playlists, series packs, subtitle/picture prefs, and remote settings as JSON.</p>
           <textarea id="backup-text" rows="4" placeholder="Click Export Backup to generate JSON, or paste a backup JSON here to restore…"></textarea>
           <div class="tool-row">
             <button id="export-backup" class="control" type="button">EXPORT BACKUP</button>
@@ -244,6 +431,75 @@
   </main>
 
   <div id="digit-osd" class="digit-osd" hidden aria-live="polite"></div>
+  <div id="dimmer-overlay" class="dimmer-overlay" hidden aria-hidden="true"></div>
+  <div id="overscan-frame" class="overscan-frame" hidden aria-hidden="true">
+    <span>5% TV OVERSCAN SAFE AREA</span>
+  </div>
+
+  <div id="pin-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Enter PIN">
+    <div class="modal-card">
+      <h2 id="pin-modal-title">Enter 4-Digit PIN</h2>
+      <p id="pin-modal-msg" class="notice">Use your TV remote 0–9 keys or the buttons below.</p>
+      <div id="pin-dots" class="pin-dots">○ ○ ○ ○</div>
+      <div class="pin-pad">
+        <button data-pin="1" class="r-btn" type="button">1</button>
+        <button data-pin="2" class="r-btn" type="button">2</button>
+        <button data-pin="3" class="r-btn" type="button">3</button>
+        <button data-pin="4" class="r-btn" type="button">4</button>
+        <button data-pin="5" class="r-btn" type="button">5</button>
+        <button data-pin="6" class="r-btn" type="button">6</button>
+        <button data-pin="7" class="r-btn" type="button">7</button>
+        <button data-pin="8" class="r-btn" type="button">8</button>
+        <button data-pin="9" class="r-btn" type="button">9</button>
+        <button id="pin-clear-btn" class="r-btn" type="button">CLR</button>
+        <button data-pin="0" class="r-btn" type="button">0</button>
+        <button id="pin-cancel-btn" class="r-btn" type="button">ESC</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="epg-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="EPG Program Guide">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h2>TV Program Guide (XMLTV EPG)</h2>
+        <button id="epg-close-btn" class="control" type="button">✕ CLOSE</button>
+      </div>
+      <div id="epg-grid" class="epg-grid"></div>
+    </div>
+  </div>
+
+  <div id="add-playlist-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Add Playlist">
+    <div class="modal-card modal-add-pl">
+      <div class="modal-head">
+        <h2>Add Playlist</h2>
+        <button id="add-pl-close-btn" class="control" type="button">✕ CLOSE</button>
+      </div>
+      <label class="field">
+        <span>Playlist Type</span>
+        <select id="add-pl-type">
+          <option value="m3u">IPTV M3U / M3U8 Playlist</option>
+          <option value="series">Series Pack JSON (episodes.json)</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Playlist Name</span>
+        <input id="add-pl-name" type="text" placeholder="e.g. Sports HD, Kids, Season 2">
+      </label>
+      <label class="field">
+        <span>Playlist URL (optional if pasting M3U below)</span>
+        <input id="add-pl-url" type="url" placeholder="https://example.com/playlist.m3u">
+      </label>
+      <label class="field" id="add-pl-text-wrap">
+        <span>Or Paste M3U Text</span>
+        <textarea id="add-pl-text" rows="4" placeholder="#EXTM3U&#10;#EXTINF:-1 group-title=&quot;Live&quot;,My Channel&#10;https://example.com/live.m3u8"></textarea>
+      </label>
+      <div class="tool-row">
+        <button id="add-pl-save-btn" class="control primary" type="button">ADD &amp; OPEN</button>
+        <button id="add-pl-cancel-btn" class="control" type="button">CANCEL</button>
+      </div>
+      <p id="add-pl-status" class="notice"></p>
+    </div>
+  </div>
 
   <aside id="remote-drawer" class="remote-drawer" hidden aria-label="On-screen universal remote">
     <div class="remote-head">
@@ -257,9 +513,9 @@
       <button data-remote="COLOR_BLUE" class="r-btn r-blue" type="button">Tab</button>
     </div>
     <div class="dpad">
-      <div></div>
+      <span class="dpad-spacer"></span>
       <button data-remote="UP" class="r-btn" type="button">▲</button>
-      <div></div>
+      <span class="dpad-spacer"></span>
       <button data-remote="LEFT" class="r-btn" type="button">◀</button>
       <button data-remote="OK" class="r-btn r-ok" type="button">OK</button>
       <button data-remote="RIGHT" class="r-btn" type="button">▶</button>
@@ -276,6 +532,11 @@
       <button data-remote="CH_DOWN" class="r-btn" type="button">CH−</button>
       <button data-remote="ASPECT" class="r-btn" type="button">FIT</button>
       <button data-remote="CH_UP" class="r-btn" type="button">CH+</button>
+    </div>
+    <div class="remote-row">
+      <button data-remote="SKIP_INTRO" class="r-btn" type="button">SKIP</button>
+      <button data-remote="DIMMER" class="r-btn" type="button">DIM</button>
+      <button data-remote="EPG" class="r-btn" type="button">EPG</button>
     </div>
     <div class="remote-media">
       <button data-remote="REWIND" class="r-btn" type="button">↶</button>
@@ -305,11 +566,16 @@
     <span><i class="key-dot yellow"></i>YELLOW: Auto-Next</span>
     <span><i class="key-dot blue"></i>BLUE: Tab</span>
     <span>0–9: Jump</span>
-    <span>GUIDE / I: Mini-Guide</span>
-    <span>MENU / U: Remote</span>
+    <span>N: Skip Intro</span>
+    <span>D: Dimmer</span>
+    <span>P: Picture</span>
+    <span>E: EPG</span>
+    <span>I: Guide</span>
+    <span>U: Remote</span>
   </footer>
 
   <script src="episodes-data.js"></script>
+  <script src="ep-artwork.js"></script>
   <script src="iptv-core.js"></script>
   <script src="remote-control.js"></script>
   <script src="app.js"></script>

@@ -1,0 +1,237 @@
+#!/usr/bin/env node
+/**
+ * Ashika Player — Zero-dependency LAN Phone Remote Bridge (v1.5.0)
+ *
+ * Usage:
+ *   node scripts/phone-remote-bridge.mjs [port]
+ *
+ * Open http://<YOUR-PC-LAN-IP>:8787/ on any phone connected to the same Wi-Fi,
+ * and enter the same URL inside Ashika Player -> Settings -> LAN Phone Remote Bridge.
+ */
+import http from "node:http";
+import os from "node:os";
+
+const PORT = Number(process.argv[2] || process.env.PORT || 8787);
+const rooms = new Map();
+
+const ALLOWED_ACTIONS = new Set([
+  "UP", "DOWN", "LEFT", "RIGHT", "OK", "BACK",
+  "PLAY_PAUSE", "REWIND", "FORWARD", "STOP",
+  "VOL_UP", "VOL_DOWN", "MUTE", "CH_UP", "CH_DOWN",
+  "COLOR_RED", "COLOR_GREEN", "COLOR_YELLOW", "COLOR_BLUE",
+  "MINI_GUIDE", "FULLSCREEN", "ASPECT", "SETTINGS",
+  "SKIP_INTRO", "DIMMER", "PICTURE", "EPG", "DIGIT"
+]);
+
+function getLanIps() {
+  const result = [];
+  const nets = os.networkInterfaces();
+  for (const name of Object.keys(nets)) {
+    for (const info of nets[name] || []) {
+      if (info.family === "IPv4" && !info.internal) {
+        result.push(info.address);
+      }
+    }
+  }
+  return result;
+}
+
+function getRoom(roomId) {
+  const key = String(roomId || "default").slice(0, 24);
+  if (!rooms.has(key)) rooms.set(key, new Set());
+  return rooms.get(key);
+}
+
+function setCors(res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+}
+
+const REMOTE_HTML = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Ashika Phone Remote</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;padding:16px;background:#0d1117;color:#f3efe6;font-family:system-ui,-apple-system,sans-serif;max-width:400px;margin-inline:auto}
+  h1{margin:0 0 6px;font-size:18px;text-align:center;color:#f4d28d}
+  .sub{margin:0 0 12px;font-size:12px;text-align:center;color:#94a3b8}
+  input{width:100%;padding:10px;border-radius:8px;border:1px solid #2e3b4f;background:#141a23;color:#fff;margin-bottom:12px;text-align:center}
+  .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+  .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+  button{min-height:48px;border-radius:10px;border:1px solid #334155;background:#1b2432;color:#f3efe6;font-weight:700;font-size:14px}
+  button:active{transform:scale(.96);border-color:#d4a74f}
+  .ok{background:#d5a34a;color:#14100b;border-color:#e4bd72}
+  .red{background:#7f1d1d;border-color:#dc2626}.green{background:#14532d;border-color:#16a34a}
+  .yellow{background:#78350f;border-color:#d97706}.blue{background:#1e3a8a;border-color:#2563eb}
+  #log{text-align:center;font-size:12px;color:#e5c47c;min-height:18px;margin-top:8px}
+</style>
+</head>
+<body>
+  <h1>Ashika Phone Remote</h1>
+  <p class="sub">Same Wi-Fi TV Controller · v1.5.0</p>
+  <input id="room" placeholder="Room code (optional, matches TV)" />
+  <div class="g4">
+    <button class="red" onclick="send('COLOR_RED')">Fav</button>
+    <button class="green" onclick="send('COLOR_GREEN')">Sync</button>
+    <button class="yellow" onclick="send('COLOR_YELLOW')">Auto</button>
+    <button class="blue" onclick="send('COLOR_BLUE')">Tab</button>
+  </div>
+  <div class="g3">
+    <button onclick="send('BACK')">BACK</button>
+    <button onclick="send('UP')">▲</button>
+    <button onclick="send('MINI_GUIDE')">GUIDE</button>
+    <button onclick="send('LEFT')">◀</button>
+    <button class="ok" onclick="send('OK')">OK</button>
+    <button onclick="send('RIGHT')">▶</button>
+    <button onclick="send('ASPECT')">FIT</button>
+    <button onclick="send('DOWN')">▼</button>
+    <button onclick="send('EPG')">EPG</button>
+  </div>
+  <div class="g3">
+    <button onclick="send('VOL_DOWN')">VOL−</button>
+    <button onclick="send('MUTE')">MUTE</button>
+    <button onclick="send('VOL_UP')">VOL+</button>
+    <button onclick="send('CH_DOWN')">CH−</button>
+    <button onclick="send('SKIP_INTRO')">SKIP</button>
+    <button onclick="send('CH_UP')">CH+</button>
+    <button onclick="send('DIMMER')">DIM</button>
+    <button onclick="send('PICTURE')">PIC</button>
+    <button onclick="send('FULLSCREEN')">⛶</button>
+  </div>
+  <div class="g4">
+    <button onclick="send('REWIND')">↶</button>
+    <button class="ok" onclick="send('PLAY_PAUSE')">⏯</button>
+    <button onclick="send('FORWARD')">↷</button>
+    <button onclick="send('STOP')">■</button>
+  </div>
+  <div class="g3">
+    <button onclick="send('DIGIT','1')">1</button>
+    <button onclick="send('DIGIT','2')">2</button>
+    <button onclick="send('DIGIT','3')">3</button>
+    <button onclick="send('DIGIT','4')">4</button>
+    <button onclick="send('DIGIT','5')">5</button>
+    <button onclick="send('DIGIT','6')">6</button>
+    <button onclick="send('DIGIT','7')">7</button>
+    <button onclick="send('DIGIT','8')">8</button>
+    <button onclick="send('DIGIT','9')">9</button>
+    <button onclick="send('SETTINGS')">⚙</button>
+    <button onclick="send('DIGIT','0')">0</button>
+    <button onclick="send('BACK')">ESC</button>
+  </div>
+  <div id="log">Ready</div>
+<script>
+  const roomEl = document.getElementById('room');
+  roomEl.value = localStorage.getItem('ashika.room') || '';
+  roomEl.addEventListener('change', () => localStorage.setItem('ashika.room', roomEl.value.trim()));
+  async function send(action, digit) {
+    const room = roomEl.value.trim() || 'default';
+    try {
+      const res = await fetch('/cmd', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(digit !== undefined ? {room, action, digit} : {room, action})
+      });
+      const data = await res.json();
+      document.getElementById('log').textContent = 'Sent ' + action + (digit ? ' ' + digit : '') + ' (' + (data.delivered || 0) + ' TV)';
+    } catch (e) {
+      document.getElementById('log').textContent = 'Bridge unreachable';
+    }
+  }
+</script>
+</body>
+</html>`;
+
+const server = http.createServer((req, res) => {
+  setCors(res);
+  if (req.method === "OPTIONS") {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
+  const parsed = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+
+  if (req.method === "GET" && parsed.pathname === "/") {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(REMOTE_HTML);
+    return;
+  }
+
+  if (req.method === "GET" && parsed.pathname === "/health") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ ok: true, rooms: rooms.size }));
+    return;
+  }
+
+  if (req.method === "GET" && parsed.pathname === "/events") {
+    const roomId = parsed.searchParams.get("room") || "default";
+    const clients = getRoom(roomId);
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive"
+    });
+    res.write(": connected\n\n");
+    clients.add(res);
+
+    const ping = setInterval(() => {
+      try { res.write(": keepalive\n\n"); } catch {}
+    }, 25000);
+
+    req.on("close", () => {
+      clearInterval(ping);
+      clients.delete(res);
+      if (clients.size === 0) rooms.delete(roomId);
+    });
+    return;
+  }
+
+  if (req.method === "POST" && parsed.pathname === "/cmd") {
+    let body = "";
+    req.on("data", (chunk) => {
+      body += chunk;
+      if (body.length > 4096) req.destroy();
+    });
+    req.on("end", () => {
+      try {
+        const data = JSON.parse(body || "{}");
+        const action = String(data.action || "");
+        if (!ALLOWED_ACTIONS.has(action)) {
+          res.writeHead(400, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: "Unsupported action" }));
+          return;
+        }
+        const payload = action === "DIGIT"
+          ? { action, digit: String(data.digit || "0").slice(0, 1) }
+          : { action };
+        const clients = getRoom(data.room || "default");
+        const msg = `data: ${JSON.stringify(payload)}\n\n`;
+        let delivered = 0;
+        for (const client of clients) {
+          try { client.write(msg); delivered++; } catch {}
+        }
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: true, delivered }));
+      } catch {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Invalid JSON" }));
+      }
+    });
+    return;
+  }
+
+  res.writeHead(404, { "Content-Type": "text/plain" });
+  res.end("Not found");
+});
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log("Ashika LAN Phone Remote Bridge listening:");
+  console.log(`  Local: http://localhost:${PORT}/`);
+  for (const ip of getLanIps()) {
+    console.log(`  Wi-Fi: http://${ip}:${PORT}/`);
+  }
+});

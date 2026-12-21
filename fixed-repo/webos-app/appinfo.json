@@ -1,11 +1,11 @@
 {
   "id": "com.ashika.salahuddin",
-  "version": "1.4.0",
+  "version": "1.5.4",
   "vendor": "Ashika",
   "type": "web",
   "main": "index.html",
   "title": "Ashika Player - IPTV & Salahuddin",
-  "resolution": "1920x1080",
+  "resolution": "1280x720",
   "requiredMemory": 64,
   "icon": "icon.png",
   "largeIcon": "largeIcon.png",

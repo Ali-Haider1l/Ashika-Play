@@ -197,7 +197,7 @@ export default function App() {
         const errBody = await res.json().catch(() => ({}));
         throw new Error(errBody.error || `HTTP ${res.status}`);
       }
-      const filename = await downloadBlobFromResponse(res, 'com.ashika.salahuddin_1.4.0_all.ipk');
+      const filename = await downloadBlobFromResponse(res, 'com.ashika.salahuddin_1.5.4_all.ipk');
       showNotice(`Downloaded ${filename}. Install it with webOS Dev Manager or ares-install.`);
     } catch (err) {
       showNotice(err instanceof Error ? err.message : 'Failed to build IPK.');
@@ -359,6 +359,7 @@ export default function App() {
             onCheckStreams={handleCheckStreams}
             onRefreshStreams={handleRefreshStreams}
             onDownloadM3u={handleDownloadM3u}
+            onOpenPlaylist={() => setActiveTab('playlist')}
             lastRefreshedAt={state.lastRefreshedAt}
           />
         ) : activeTab === 'playlist' ? (
@@ -389,7 +390,7 @@ export default function App() {
 
       <footer className="border-t border-[#1f2836] px-6 lg:px-8 py-4 text-xs text-[#7c899c]">
         <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-4">
-          <span>Ashika Player · v{state?.appInfo.version || '1.4.0'} · LG webOS TV Package Builder</span>
+          <span>Ashika Player · v{state?.appInfo.version || '1.5.4'} · LG webOS TV Package Builder</span>
           <a
             href="https://github.com/Ali-Haider1l/salahuddin-ayyubi-playlist"
             target="_blank"

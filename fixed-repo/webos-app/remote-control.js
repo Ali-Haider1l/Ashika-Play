@@ -129,13 +129,25 @@
       if (name === "s" || name === "S") return { action: "STOP" };
       if (name === "f" || name === "F") return { action: "FULLSCREEN" };
       if (name === "a" || name === "A") return { action: "ASPECT" };
+      if (name === "n" || name === "N") return { action: "SKIP_INTRO" };
+      if (name === "d" || name === "D") return { action: "DIMMER" };
+      if (name === "p" || name === "P") return { action: "PICTURE" };
+      if (name === "e" || name === "E") return { action: "EPG" };
     }
 
-    // D-pad navigation
+    // D-pad navigation (never trap universal remote inside single-line search/text boxes)
     if (key === 37 || key === 38 || key === 39 || key === 40) {
       if (tag === "TEXTAREA") return null;
-      if (tag === "INPUT" && target.type !== "range") return null;
-      if (tag === "INPUT" && target.type === "range" && (key === 37 || key === 39)) return null;
+      if (tag === "INPUT") {
+        var inputType = String(target.type || "text").toLowerCase();
+        if (inputType === "range" && (key === 37 || key === 39)) return null;
+        if (inputType !== "range" && inputType !== "button" && inputType !== "submit" && inputType !== "checkbox" && inputType !== "radio") {
+          var val = String(target.value || "");
+          var canReadSelection = typeof target.selectionStart === "number" && typeof target.selectionEnd === "number";
+          if (key === 37 && canReadSelection && val.length > 0 && target.selectionStart > 0) return null;
+          if (key === 39 && canReadSelection && val.length > 0 && target.selectionEnd < val.length) return null;
+        }
+      }
       if (tag === "SELECT" && (key === 38 || key === 40)) return null;
       return {
         action: key === 37 ? "LEFT" : key === 38 ? "UP" : key === 39 ? "RIGHT" : "DOWN"

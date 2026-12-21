@@ -1,0 +1,11 @@
+{
+  "version": "1.5.4",
+  "releaseDate": "2026-12-21",
+  "title": "Ashika Player v1.5.4",
+  "notes": [
+    "Fixed video missing on mini screen on LG webOS 5 (isolated video/iframe inside dedicated .video-stage and .iptv-stage with explicit absolute sizing and transparent active background for hardware video plane hole-punch)",
+    "Fixed fullscreen not returning to mini screen (switched to reliable CSS viewport fullscreen, removed duplicate native <video controls> fullscreen trap, added visible ✕ EXIT FULLSCREEN buttons, dynamic ⛶ FULL / ✕ MINI labels, and forced video plane repaint)",
+    "Retains Back button fix, Universal Remote search-box escape, and LG 32LM636BPTB 1280x720 tuning"
+  ],
+  "downloadUrl": "https://github.com/Ali-Haider1l/salahuddin-ayyubi-playlist/releases/latest"
+}

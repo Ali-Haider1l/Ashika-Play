@@ -30,7 +30,7 @@ export function CodeAndBuild({
   const [viewMode, setViewMode] = useState<'fixed' | 'original' | 'split'>('split');
 
   const selectedFile = files.find((f) => f.key === selectedFileKey) || files[0];
-  const ipkFilename = `${appId.trim().toLowerCase() || 'com.ashika.salahuddin'}_${version.trim() || '1.4.0'}_all.ipk`;
+  const ipkFilename = `${appId.trim().toLowerCase() || 'com.ashika.salahuddin'}_${version.trim() || '1.5.4'}_all.ipk`;
 
   return (
     <div className="space-y-6">
@@ -44,9 +44,11 @@ export function CodeAndBuild({
                   Build Installable webOS IPK
                 </h1>
                 <p className="text-sm text-[#94a3b8] mt-1">
-                  Packages the v{version || '1.4.0'} <span className="font-mono">webos-app/</span>{' '}
-                  files, Universal Remote Control, Mini-Guide, auto-reconnect, GitHub auto-sync,
-                  Resume Watching, Sleep Timer, 30 episodes, icons, and 1920x1080 splash screen.
+                  Packages the v{version || '1.5.4'} <span className="font-mono">webos-app/</span>{' '}
+                  files (tuned for 1280x720 LG webOS 5 HD) with Universal Remote, LAN Phone Bridge,
+                  update check, series switcher, offline SVG artwork, XMLTV EPG, 4-digit PIN lock,
+                  SRT/VTT subtitles, Skip Intro, Night Dimmer, Diagnostics, 30 episodes, icons, and
+                  splash screen.
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -120,6 +122,14 @@ export function CodeAndBuild({
               {extraM3u.trim() ? ' · Includes custom IPTV channels' : ''}
             </p>
             <div className="flex flex-wrap items-center gap-2.5">
+              <a
+                href="/api/download-bridge"
+                download="phone-remote-bridge.mjs"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border border-[#2c3645] bg-[#1a222e] text-[#e5c47c] hover:border-[#d5a34a] whitespace-nowrap shrink-0"
+              >
+                <Terminal className="w-3.5 h-3.5" />
+                <span>Phone Bridge (.mjs)</span>
+              </a>
               <button
                 type="button"
                 onClick={() => onDownloadZip({ appId, version, title, vendor })}

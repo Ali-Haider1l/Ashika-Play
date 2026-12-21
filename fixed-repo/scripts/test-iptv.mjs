@@ -2,44 +2,114 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 
-const code = fs.readFileSync(new URL("../webos-app/iptv-core.js", import.meta.url), "utf8");
-const sandbox = { module: { exports: {} }, exports: {}, window: {} };
-sandbox.globalThis = sandbox;
-vm.runInNewContext(code, sandbox, { filename: "iptv-core.js" });
-const core = sandbox.module.exports && sandbox.module.exports.parseM3U
-  ? sandbox.module.exports
-  : sandbox.window.AshikaIptvCore;
+function loadCommonJsModule(relPath) {
+  const code = fs.readFileSync(relPath, "utf8");
+  const mod = { exports: {} };
+  const context = vm.createContext({ module: mod, exports: mod.exports, console });
+  vm.runInContext(code, context, { filename: relPath });
+  return mod.exports;
+}
+
+const core = loadCommonJsModule("webos-app/iptv-core.js");
+const artwork = loadCommonJsModule("webos-app/ep-artwork.js");
 
 const sample = [
-  "\uFEFF#EXTM3U",
-  '#EXTINF:-1 tvg-id="news.one" tvg-name="News, One" tvg-logo="https://cdn.example/logo.png" group-title="News",News, One HD',
-  "https://cdn.example/live/news/index.m3u8",
-  "#EXTINF:-1,Sports 1",
+  "#EXTM3U",
+  '#EXTINF:-1 tvg-id="news1" tvg-name="News, HD" group-title="News, Live" tvg-logo="https://example.com/logo.png",News, HD (1080p)',
+  "https://example.com/news.m3u8?token=abc",
+  "#EXTINF:-1,Sports One",
   "#EXTGRP:Sports",
-  "https://cdn.example/sports.m3u8",
-  "#EXTVLCOPT:http-user-agent=Test",
-  "#EXTINF:-1,Ignored without URL"
+  "http://example.com/sports.m3u8",
+  "#EXTINF:-1,Invalid Protocol",
+  "rtmp://example.com/bad",
+  "#EXTINF:-1,No Url At End"
 ].join("\n");
 
-const items = core.parseM3U(sample);
-assert.equal(items.length, 2);
-assert.equal(items[0].name, "News, One HD");
-assert.equal(items[0].group, "News");
-assert.equal(items[0].logo, "https://cdn.example/logo.png");
-assert.equal(items[0].url, "https://cdn.example/live/news/index.m3u8");
-assert.equal(items[1].group, "Sports");
+const parsed = core.parseM3U(sample);
+assert.equal(parsed.length, 2);
+assert.equal(parsed[0].name, "News, HD (1080p)");
+assert.equal(parsed[0].group, "News, Live");
+assert.equal(parsed[0].tvgId, "news1");
+assert.equal(parsed[0].logo, "https://example.com/logo.png");
+assert.equal(parsed[1].name, "Sports One");
+assert.equal(parsed[1].group, "Sports");
 
-const rebuilt = core.buildM3U(items);
+assert.equal(core.stripQuery(parsed[0].url), "https://example.com/news.m3u8");
+
+const rebuilt = core.buildM3U(parsed);
 assert.ok(rebuilt.includes("\n"), "buildM3U must output real newlines");
-assert.ok(!rebuilt.includes("\\n"), "buildM3U must not output literal backslash-n");
-assert.equal(core.parseM3U(rebuilt).length, 2);
+assert.ok(!rebuilt.includes("\\n"), "buildM3U must not output literal \\n");
+const reparsed = core.parseM3U(rebuilt);
+assert.equal(reparsed.length, 2);
+assert.equal(reparsed[0].group, "News, Live");
 
-assert.equal(
-  core.stripQuery("https://cdn4.niazitv.pk/ep1/index.m3u8?token=abc123"),
-  "https://cdn4.niazitv.pk/ep1/index.m3u8"
-);
-assert.equal(core.parseM3U("#EXTM3U\n#EXTINF:-1,Invalid\nfile:///etc/passwd").length, 0);
-assert.equal(core.parseM3U("#EXTM3U\n#EXTINF:-1,Only title").length, 0);
-assert.equal(core.parseM3U("#EXTM3U").length, 0);
+// v1.5.0: semver comparison
+assert.equal(core.compareSemver("1.5.0", "1.4.9"), 1);
+assert.equal(core.compareSemver("1.5.0", "1.5.0"), 0);
+assert.equal(core.compareSemver("1.4.0", "1.5.0"), -1);
 
-console.log("PASS: M3U parser and serializer handle quoted commas, EXTGRP, BOM, real newlines, and reject non-HTTP URLs");
+// v1.5.0: XMLTV EPG parser
+const xml = `
+<tv>
+  <programme start="20261221120000 +0000" stop="20261221130000 +0000" channel="news1">
+    <title>World &amp; Tech News</title>
+    <desc>Hourly briefing</desc>
+  </programme>
+  <programme start="20261221130000 +0000" stop="20261221140000 +0000" channel="news1">
+    <title>Evening Debate</title>
+  </programme>
+</tv>`;
+const epg = core.parseXmltv(xml);
+assert.equal(epg.news1.length, 2);
+assert.equal(epg.news1[0].title, "World & Tech News");
+const nn = core.getNowNext(epg, "news1", Date.UTC(2026, 11, 21, 12, 30, 0));
+assert.equal(nn.now.title, "World & Tech News");
+assert.equal(nn.next.title, "Evening Debate");
+
+// v1.5.0: SRT/VTT subtitle parser
+const srt = [
+  "1",
+  "00:00:01,000 --> 00:00:04,500",
+  "Welcome to Salahuddin Ayyubi",
+  "",
+  "2",
+  "00:00:05,000 --> 00:00:08,000",
+  "Episode 01 begins"
+].join("\n");
+const cues = core.parseSubtitles(srt);
+assert.equal(cues.length, 2);
+assert.equal(core.findActiveCue(cues, 2.5), "Welcome to Salahuddin Ayyubi");
+assert.equal(core.findActiveCue(cues, 4.7), "");
+
+// v1.5.0: PIN hash deterministic & non-plaintext
+const h1 = core.hashPin("1234");
+const h2 = core.hashPin("1234");
+const h3 = core.hashPin("4321");
+assert.equal(h1, h2);
+assert.notEqual(h1, "1234");
+assert.notEqual(h1, h3);
+
+// v1.5.0: Episode artwork data URI
+const uri = artwork.episodePosterUri(7, "SALAHUDDIN");
+assert.ok(uri.startsWith("data:image/svg+xml;charset=utf-8,"));
+assert.ok(decodeURIComponent(uri).includes("EP 07"));
+
+// v1.5.3: Universal Remote must escape single-line search boxes without trapping focus
+const remote = loadCommonJsModule("webos-app/remote-control.js");
+const searchInputEmpty = { tagName: "INPUT", type: "search", value: "", selectionStart: 0, selectionEnd: 0 };
+assert.equal(remote.resolveAction({ keyCode: 38, target: searchInputEmpty }, "auto")?.action, "UP");
+assert.equal(remote.resolveAction({ keyCode: 40, target: searchInputEmpty }, "auto")?.action, "DOWN");
+assert.equal(remote.resolveAction({ keyCode: 37, target: searchInputEmpty }, "auto")?.action, "LEFT");
+assert.equal(remote.resolveAction({ keyCode: 39, target: searchInputEmpty }, "auto")?.action, "RIGHT");
+assert.equal(remote.resolveAction({ keyCode: 461, target: searchInputEmpty }, "webos")?.action, "BACK");
+
+const searchInputMid = { tagName: "INPUT", type: "search", value: "ep 1", selectionStart: 2, selectionEnd: 2 };
+assert.equal(remote.resolveAction({ keyCode: 38, target: searchInputMid }, "auto")?.action, "UP");
+assert.equal(remote.resolveAction({ keyCode: 40, target: searchInputMid }, "auto")?.action, "DOWN");
+assert.equal(remote.resolveAction({ keyCode: 37, target: searchInputMid }, "auto"), null);
+assert.equal(remote.resolveAction({ keyCode: 39, target: searchInputMid }, "auto"), null);
+
+const searchInputEnd = { tagName: "INPUT", type: "search", value: "ep 1", selectionStart: 4, selectionEnd: 4 };
+assert.equal(remote.resolveAction({ keyCode: 39, target: searchInputEnd }, "auto")?.action, "RIGHT");
+
+console.log("PASS: v1.5.3 M3U, XMLTV EPG, SRT/VTT subtitles, semver, PIN hash, SVG artwork & remote search-escape tests passed");

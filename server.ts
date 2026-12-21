@@ -149,7 +149,9 @@ async function createServer() {
       const commands: Array<[string, string[]]> = [
         ['Syntax check (app.js)', ['--check', 'webos-app/app.js']],
         ['Syntax check (iptv-core.js)', ['--check', 'webos-app/iptv-core.js']],
+        ['Syntax check (ep-artwork.js)', ['--check', 'webos-app/ep-artwork.js']],
         ['Syntax check (remote-control.js)', ['--check', 'webos-app/remote-control.js']],
+        ['Syntax check (phone-remote-bridge.mjs)', ['--check', 'scripts/phone-remote-bridge.mjs']],
         ['validate-webos.mjs', ['scripts/validate-webos.mjs']],
         ['test-iptv.mjs', ['scripts/test-iptv.mjs']],
       ];
@@ -282,7 +284,7 @@ async function createServer() {
       const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
       const parsed = await validateExternalUrl(rawUrl);
       const response = await fetch(parsed.toString(), {
-        headers: { 'user-agent': 'AshikaWebOSStudio/1.2.4' },
+        headers: { 'user-agent': 'AshikaWebOSStudio/1.5.0' },
         signal: AbortSignal.timeout(12000),
       });
       if (!response.ok) {
@@ -356,6 +358,17 @@ async function createServer() {
     res.setHeader('Content-Type', 'audio/x-mpegurl; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="playlist.m3u"');
     res.send(content);
+  });
+
+  app.get('/api/download-bridge', (_req, res) => {
+    const bridgePath = path.join(FIXED_REPO_DIR, 'scripts', 'phone-remote-bridge.mjs');
+    if (!fs.existsSync(bridgePath)) {
+      res.status(404).json({ error: 'Bridge script not found.' });
+      return;
+    }
+    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="phone-remote-bridge.mjs"');
+    res.send(fs.readFileSync(bridgePath, 'utf8'));
   });
 
   const isProd = process.env.NODE_ENV === 'production';

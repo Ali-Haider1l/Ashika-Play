@@ -1,6 +1,7 @@
 * { box-sizing: border-box; }
 html, body {
   margin: 0;
+  padding: 0;
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -8,130 +9,356 @@ html, body {
   color: #f5f1e8;
   font-family: Arial, Helvetica, sans-serif;
 }
-body { font-size: 18px; display: flex; flex-direction: column; }
+body {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  font-size: 15px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+}
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; color: inherit; }
 button:focus, input:focus, textarea:focus, select:focus {
   outline: 3px solid #e8bd69;
   outline-offset: 2px;
 }
+.mono { font-family: monospace; color: #f4d28d; }
+[hidden] { display: none !important; }
 
+/* ---- Header (compact for both 1280x720 and 1920x1080 TVs) ---- */
 header {
+  -webkit-flex: 0 0 auto;
   flex: 0 0 auto;
-  height: 74px;
-  padding: 0 4.5%;
+  height: 64px;
+  padding: 0 28px;
+  display: -webkit-flex;
   display: flex;
+  -webkit-align-items: center;
   align-items: center;
+  -webkit-justify-content: space-between;
   justify-content: space-between;
-  gap: 12px;
   background: #171f2a;
   border-bottom: 1px solid #2a3545;
+  overflow: hidden;
 }
-.brand { display: flex; align-items: center; gap: 14px; }
-.header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
-.sleep-indicator {
-  font-size: 13px;
-  color: #f4d28d;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+.brand {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  min-width: 0;
 }
-.sleep-indicator[hidden] { display: none; }
 .mark {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  line-height: 40px;
+  text-align: center;
+  border-radius: 9px;
+  background: #d4a74f;
   background: linear-gradient(145deg, #e3b65d, #8e5b26);
   color: #17130d;
-  font-size: 26px;
-  font-weight: 900;
+  font-size: 22px;
+  font-weight: bold;
+  margin-right: 12px;
+  -webkit-flex: 0 0 40px;
+  flex: 0 0 40px;
 }
-.brand strong { display: block; font-size: 21px; letter-spacing: 1.2px; }
-.brand small { display: block; margin-top: 3px; color: #c6b58f; font-size: 11px; letter-spacing: 1.6px; }
-#count { color: #d6b56e; font-size: 14px; font-weight: bold; white-space: nowrap; }
+.brand strong { display: block; font-size: 18px; letter-spacing: 1px; white-space: nowrap; }
+.brand small { display: block; margin-top: 2px; color: #c6b58f; font-size: 10px; letter-spacing: 1.2px; white-space: nowrap; }
 
-.top-tabs {
-  flex: 0 0 auto;
-  height: 50px;
+.header-actions {
+  display: -webkit-flex;
   display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+}
+.header-actions > * { margin-left: 7px; }
+.header-actions > *:first-child { margin-left: 0; }
+.sleep-indicator {
+  font-size: 12px;
+  color: #f4d28d;
+  white-space: nowrap;
+}
+#count {
+  color: #d6b56e;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+  padding-left: 4px;
+}
+
+.update-banner {
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  padding: 7px 28px;
+  background: #272219;
+  border-bottom: 1px solid #9d7732;
+  font-size: 13px;
+  color: #f4d28d;
+}
+
+/* ---- Top Tabs ---- */
+.top-tabs {
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+  height: 46px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: stretch;
   align-items: stretch;
-  gap: 8px;
-  padding: 0 4.5%;
+  padding: 0 28px;
   background: #141c26;
   border-bottom: 1px solid #2a3545;
+  overflow: hidden;
 }
 .tab {
-  min-width: 170px;
-  padding: 0 20px;
+  min-width: 128px;
+  padding: 0 16px;
+  margin-right: 4px;
   border: 0;
   border-bottom: 3px solid transparent;
   background: transparent;
   color: #aeb8c4;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: bold;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
 }
 .tab.active { color: #f4d28d; border-bottom-color: #d4a74f; }
+.tab-spacer { -webkit-flex: 1; flex: 1; }
+.tab-util {
+  -webkit-align-self: center;
+  align-self: center;
+  padding: 6px 12px;
+  margin-left: 8px;
+  border: 1px solid #6e5e3e;
+  border-radius: 7px;
+  background: #202a38;
+  color: #f4d28d;
+  font-size: 11px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.tab-util.primary {
+  background: #c29340;
+  color: #14100b;
+  border-color: #e4bd72;
+}
 
-main { flex: 1; min-height: 0; overflow: hidden; }
-.view { display: none; height: 100%; min-height: 0; }
-.view.active { display: grid; }
+/* ---- Main & Views (100% Flexbox in normal flow, tuned for LG webOS 5 / Chromium 68 / 1280x720) ---- */
+main {
+  -webkit-flex: 1 1 0%;
+  flex: 1 1 0%;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.view {
+  display: none;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.view.active {
+  -webkit-flex: 1 1 0%;
+  flex: 1 1 0%;
+  display: -webkit-flex;
+  display: flex;
+}
 
 #episodes-view {
-  grid-template-columns: minmax(0, 1fr) 380px;
-  gap: 20px;
-  padding: 18px 4.5%;
+  -webkit-flex-direction: row;
+  flex-direction: row;
+  padding: 14px 28px;
 }
-.player-panel, .episodes-panel, .iptv-sidebar, .iptv-main, .settings-card {
+.player-panel {
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
+  margin-right: 16px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
   background: #19222e;
   border: 1px solid #2b3748;
   border-radius: 12px;
-  padding: 16px;
+  padding: 14px;
 }
-.player-panel { display: flex; flex-direction: column; }
-.player-head, .player-footer, .list-head {
+.episodes-panel {
+  -webkit-flex: 0 0 340px;
+  flex: 0 0 340px;
+  width: 340px;
+  min-height: 0;
+  display: -webkit-flex;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  background: #19222e;
+  border: 1px solid #2b3748;
+  border-radius: 12px;
+  padding: 12px;
 }
-.head-controls { display: flex; align-items: center; gap: 8px; shrink: 0; }
-.footer-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.player-head { height: 48px; margin-bottom: 10px; }
+
+.iptv-view {
+  -webkit-flex-direction: row;
+  flex-direction: row;
+  padding: 12px 24px;
+}
+.iptv-sidebar {
+  -webkit-flex: 0 0 320px;
+  flex: 0 0 320px;
+  width: 320px;
+  min-height: 0;
+  margin-right: 16px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  background: #19222e;
+  border: 1px solid #2b3748;
+  border-radius: 12px;
+  padding: 14px;
+}
+.iptv-sidebar > * { margin-bottom: 8px; }
+.iptv-sidebar > *:last-child { margin-bottom: 0; }
+.iptv-main {
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  background: #19222e;
+  border: 1px solid #2b3748;
+  border-radius: 12px;
+  padding: 14px;
+}
+.iptv-main > * { margin-bottom: 8px; }
+.iptv-main > *:last-child { margin-bottom: 0; }
+
+.settings-view {
+  display: none;
+  padding: 16px 28px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+}
+.settings-view.active {
+  display: block;
+}
+.settings-grid {
+  width: 100%;
+  overflow: hidden;
+  padding-bottom: 24px;
+}
+.settings-card {
+  float: left;
+  width: 49%;
+  margin-right: 2%;
+  margin-bottom: 14px;
+  background: #19222e;
+  border: 1px solid #2b3748;
+  border-radius: 12px;
+  padding: 14px;
+  display: block;
+}
+.settings-card:nth-child(2n) { margin-right: 0; }
+.settings-card > * { margin-bottom: 9px; }
+.settings-card > *:last-child { margin-bottom: 0; }
+.settings-wide {
+  float: none;
+  clear: both;
+  width: 100%;
+  margin-right: 0;
+}
+
+.player-head, .player-footer, .list-head, .modal-head {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+}
+.player-head { height: 42px; margin-bottom: 8px; }
 .player-head strong {
-  font-size: 19px;
+  font-size: 17px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  flex: 1;
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  margin: 0 10px;
 }
+.head-controls {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+}
+.head-controls > * { margin-left: 6px; }
+.head-controls > *:first-child { margin-left: 0; }
+.footer-group {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+}
+.footer-group > * { margin-right: 7px; }
 
 .resume-bar {
+  display: -webkit-flex;
   display: flex;
+  -webkit-align-items: center;
   align-items: center;
+  -webkit-justify-content: space-between;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
-  margin-bottom: 10px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
   border-radius: 8px;
   background: #272219;
   border: 1px solid #8a6c33;
-  font-size: 15px;
+  font-size: 13px;
   color: #f4d28d;
 }
-.resume-bar[hidden] { display: none; }
 
 .control {
-  min-height: 42px;
+  min-height: 36px;
   border: 1px solid #6e5e3e;
   background: #263140;
   border-radius: 8px;
-  padding: 7px 14px;
-  font-size: 13px;
+  padding: 5px 11px;
+  font-size: 12px;
   font-weight: bold;
   white-space: nowrap;
+  color: #f5f1e8;
 }
 .control:disabled { opacity: 0.35; cursor: default; }
 .control.selected { border-color: #d4a74f; color: #f4d28d; }
@@ -139,177 +366,288 @@ main { flex: 1; min-height: 0; overflow: hidden; }
 
 .player-wrap {
   position: relative;
-  flex: 1;
-  min-height: 220px;
+  -webkit-flex: 1 1 0%;
+  flex: 1 1 0%;
+  min-height: 260px;
   background: #05070a;
   border-radius: 10px;
   overflow: hidden;
+  display: -webkit-flex;
   display: flex;
+  -webkit-flex-direction: column;
   flex-direction: column;
 }
-.player-wrap iframe {
+.player-wrap.hls-active {
+  background: transparent;
+  border-radius: 0;
+}
+.video-stage {
+  position: relative;
+  -webkit-flex: 1 1 0%;
+  flex: 1 1 0%;
+  width: 100%;
+  min-height: 210px;
+  background: #000;
+  overflow: hidden;
+}
+.player-wrap.hls-active .video-stage {
+  background: transparent;
+}
+.video-stage iframe {
   display: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   border: 0;
   background: #000;
 }
-.player-wrap.active iframe { display: block; flex: 1; min-height: 0; }
-.player-wrap video {
+.player-wrap.active .video-stage iframe { display: block; z-index: 2; }
+.video-stage video {
   display: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100%;
-  flex: 1;
-  min-height: 0;
+  height: 100%;
   object-fit: contain;
-  background: #000;
+  background: transparent;
 }
-.player-wrap.hls-active video { display: block; }
-.player-wrap.hls-active iframe { display: none; }
+.player-wrap.hls-active .video-stage video { display: block; z-index: 3; }
+.player-wrap.hls-active .video-stage iframe { display: none; }
 video.fit-contain { object-fit: contain; }
 video.fit-fill { object-fit: fill; }
 video.fit-cover { object-fit: cover; }
 
+.exit-fs-btn {
+  display: none;
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 40;
+  padding: 8px 14px;
+  font-size: 13px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+}
+.player-wrap.fullscreen .exit-fs-btn,
+.iptv-player-wrap.fullscreen .exit-fs-btn {
+  display: block;
+}
+
+video.pic-normal { -webkit-filter: none; filter: none; }
+video.pic-cinema { -webkit-filter: contrast(1.06) saturate(0.95) sepia(0.14); filter: contrast(1.06) saturate(0.95) sepia(0.14); }
+video.pic-vivid { -webkit-filter: contrast(1.12) saturate(1.25) brightness(1.04); filter: contrast(1.12) saturate(1.25) brightness(1.04); }
+video.pic-lowblue { -webkit-filter: sepia(0.28) brightness(0.9) contrast(1.02); filter: sepia(0.28) brightness(0.9) contrast(1.02); }
+
+.sub-overlay {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 66px;
+  z-index: 15;
+  text-align: center;
+  pointer-events: none;
+  white-space: pre-line;
+  padding: 6px 12px;
+  border-radius: 6px;
+  line-height: 1.35;
+  font-weight: bold;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+.sub-small { font-size: 16px; }
+.sub-medium { font-size: 22px; }
+.sub-large { font-size: 28px; }
+.sub-white { color: #ffffff; }
+.sub-yellow { color: #ffe066; }
+.sub-cyan { color: #7ce8ff; }
+.sub-bg-0 { background: transparent; }
+.sub-bg-45 { background: rgba(0, 0, 0, 0.45); }
+.sub-bg-80 { background: rgba(0, 0, 0, 0.8); }
+
 #placeholder, #iptv-placeholder {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: -webkit-flex;
   display: flex;
+  -webkit-flex-direction: column;
   flex-direction: column;
+  -webkit-align-items: center;
   align-items: center;
+  -webkit-justify-content: center;
   justify-content: center;
   text-align: center;
   color: #c9c2b2;
-  padding: 24px;
+  padding: 20px;
   pointer-events: none;
   background: #080b10;
 }
-#placeholder h2, #iptv-placeholder h2 { margin: 14px 0 6px; color: #f5e8c9; font-size: 24px; }
-#placeholder p, #iptv-placeholder p { font-size: 16px; max-width: 480px; line-height: 1.5; margin: 0; }
+#placeholder h2, #iptv-placeholder h2 { margin: 12px 0 6px; color: #f5e8c9; font-size: 22px; }
+#placeholder p, #iptv-placeholder p { font-size: 14px; max-width: 460px; line-height: 1.45; margin: 0; }
 .play-icon {
-  width: 70px;
-  height: 70px;
+  width: 66px;
+  height: 66px;
+  line-height: 66px;
+  text-align: center;
   border-radius: 50%;
-  display: grid;
-  place-items: center;
   background: #c29340;
   color: #14100b;
-  font-size: 26px;
+  font-size: 24px;
 }
 .player-wrap.active #placeholder { display: none; }
 
 .overlay-card {
   position: absolute;
-  right: 24px;
-  bottom: 72px;
+  right: 20px;
+  bottom: 66px;
   z-index: 20;
   background: rgba(16, 21, 29, 0.94);
   border: 1px solid #d4a74f;
   border-radius: 12px;
-  padding: 18px 20px;
-  max-width: 340px;
+  padding: 14px 16px;
+  max-width: 330px;
   color: #f5f1e8;
 }
-.overlay-card[hidden] { display: none; }
-.overlay-card strong { display: block; font-size: 18px; color: #f4d28d; }
-.overlay-card p { margin: 6px 0 14px; font-size: 14px; color: #cbd5e1; }
-.overlay-actions { display: flex; gap: 10px; }
+.overlay-card strong { display: block; font-size: 16px; color: #f4d28d; }
+.overlay-card p { margin: 6px 0 10px; font-size: 13px; color: #cbd5e1; }
+.overlay-actions { display: -webkit-flex; display: flex; }
+.overlay-actions > * { margin-left: 7px; }
+.overlay-actions > *:first-child { margin-left: 0; }
 
 .mini-guide {
   position: absolute;
   top: 0;
   right: 0;
-  bottom: 58px;
-  width: 360px;
+  bottom: 54px;
+  width: 340px;
   max-width: 90%;
   z-index: 25;
-  background: rgba(14, 19, 27, 0.95);
+  background: rgba(14, 19, 27, 0.96);
   border-left: 1px solid #3c485a;
+  display: -webkit-flex;
   display: flex;
+  -webkit-flex-direction: column;
   flex-direction: column;
-  padding: 14px;
+  padding: 12px;
 }
-.mini-guide[hidden] { display: none; }
 .mini-guide-head {
+  display: -webkit-flex;
   display: flex;
+  -webkit-align-items: center;
   align-items: center;
+  -webkit-justify-content: space-between;
   justify-content: space-between;
   margin-bottom: 10px;
 }
 .mini-guide-list {
-  flex: 1;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  overflow-y: auto;
 }
 .mini-guide-item {
   width: 100%;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
   text-align: left;
-  padding: 10px 12px;
+  padding: 7px 9px;
+  margin-bottom: 6px;
   border-radius: 8px;
   border: 1px solid #2b3748;
   background: #1d2735;
-  font-size: 14px;
+  font-size: 13px;
 }
+.mini-guide-item img { width: 54px; height: 30px; border-radius: 4px; object-fit: cover; margin-right: 9px; -webkit-flex-shrink: 0; flex-shrink: 0; }
 .mini-guide-item.active { border-color: #d4a74f; background: #342c20; color: #f4d28d; }
 
-.player-footer { padding-top: 12px; flex-wrap: wrap; }
-.notice { font-size: 13px; line-height: 1.5; color: #aab4c2; margin: 6px 0 0; }
-#status, #iptv-status { font-size: 15px; color: #e5c47c; min-height: 22px; margin: 8px 0 0; }
+.player-footer { padding-top: 9px; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.notice { font-size: 12px; line-height: 1.45; color: #aab4c2; margin: 4px 0 0; }
+#status, #iptv-status { font-size: 13px; color: #e5c47c; min-height: 18px; margin: 6px 0 0; }
 
-.episodes-panel { display: flex; flex-direction: column; }
-.list-head { padding: 2px 0 12px; }
-.list-head h2, .iptv-title h2, .settings-card h2 { font-size: 20px; margin: 0; }
-.list-head input, .iptv-sidebar input, .iptv-sidebar select, .tool-row input, .playlist-tools textarea, .settings-card input, .settings-card select, .settings-card textarea {
+.list-head { margin-bottom: 8px; }
+.list-head h2, .iptv-title h2, .settings-card h2 { font-size: 17px; margin: 0; }
+.series-row {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.series-row select {
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 36px;
+  margin-right: 6px;
+}
+.list-head input, .iptv-sidebar input, .iptv-sidebar select, .series-row select,
+.tool-row input, .playlist-tools textarea, .settings-card input, .settings-card select,
+.settings-card textarea, .modal-card input, .modal-card textarea {
   background: #0f1721;
   border: 1px solid #435064;
   border-radius: 7px;
   color: #fff;
-  padding: 9px 12px;
-  font-size: 14px;
+  padding: 6px 9px;
+  font-size: 13px;
 }
 .mini-select {
   background: #1a2432;
   border: 1px solid #6e5e3e;
   border-radius: 8px;
   color: #f4d28d;
-  padding: 6px 8px;
-  font-size: 13px;
+  padding: 5px 7px;
+  font-size: 12px;
   font-weight: bold;
-  min-height: 40px;
+  min-height: 36px;
 }
-.list-head input { width: 150px; min-width: 0; }
-.episodes, .channel-list { overflow: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+.list-head input { width: 135px; min-width: 0; }
+.episodes, .channel-list {
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  min-height: 80px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
 
 .episode {
+  display: -webkit-flex;
   display: flex;
+  -webkit-align-items: center;
   align-items: center;
-  gap: 12px;
   width: 100%;
   text-align: left;
   border: 1px solid #2b3748;
   background: #202c3a;
   border-radius: 9px;
-  padding: 11px;
+  padding: 7px;
+  margin-bottom: 7px;
 }
-.episode .number {
-  width: 36px;
+.ep-thumb {
+  width: 64px;
   height: 36px;
-  flex: 0 0 36px;
-  display: grid;
-  place-items: center;
-  background: #334254;
-  border-radius: 7px;
-  color: #e2bd71;
-  font-weight: bold;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
+  border-radius: 5px;
+  object-fit: cover;
+  -webkit-flex: 0 0 64px;
+  flex: 0 0 64px;
+  margin-right: 9px;
+  border: 1px solid #334254;
 }
-.episode-body { flex: 1; min-width: 0; }
-.episode .ep-title { display: block; font-size: 15px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.episode .ep-meta { display: block; font-size: 12px; color: #b5bdc8; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.episode-body { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; }
+.episode .ep-title { display: block; font-size: 13px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.episode .ep-meta { display: block; font-size: 11px; color: #b5bdc8; margin-top: 2px; }
 .episode .ep-meta.watched { color: #7be098; font-weight: bold; }
 .ep-progress {
-  margin-top: 5px;
+  display: block;
+  margin-top: 4px;
   height: 4px;
   border-radius: 2px;
   background: #324052;
@@ -317,169 +655,361 @@ video.fit-cover { object-fit: cover; }
 }
 .ep-progress > span { display: block; height: 100%; background: #d4a74f; }
 .episode.active, .channel-row.active { border-color: #d4a74f; background: #342c20; }
-.episode.active .number { background: #d4a74f; color: #17130d; }
+.episode.active .ep-thumb { border-color: #d4a74f; }
 
-.iptv-view {
-  grid-template-columns: 370px minmax(0, 1fr);
-  gap: 20px;
-  padding: 18px 4.5%;
+.iptv-title {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
 }
-.iptv-sidebar { display: flex; flex-direction: column; gap: 10px; }
-.iptv-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.iptv-title span { font-size: 12px; color: #d6b56e; font-weight: bold; font-variant-numeric: tabular-nums; }
-.playlist-switcher { display: flex; gap: 8px; }
-.playlist-switcher select { flex: 1; min-width: 0; }
-.iptv-sidebar input, .iptv-sidebar select { width: 100%; min-height: 42px; }
-.channel-actions { display: flex; gap: 8px; }
-.channel-actions .control { flex: 1; }
-.channel-list { flex: 1; min-height: 100px; }
+.iptv-title span { font-size: 11px; color: #d6b56e; font-weight: bold; }
+.playlist-switcher { display: -webkit-flex; display: flex; }
+.playlist-switcher select { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; margin-right: 6px; }
+.playlist-switcher button { margin-left: 4px; }
+.iptv-sidebar input, .iptv-sidebar select { width: 100%; min-height: 36px; }
+.channel-actions { display: -webkit-flex; display: flex; }
+.channel-actions .control { -webkit-flex: 1; flex: 1; margin-right: 6px; }
+.channel-actions .control:last-child { margin-right: 0; }
+.quick-bar { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.quick-btn {
+  padding: 4px 8px;
+  margin: 0 5px 5px 0;
+  border-radius: 6px;
+  border: 1px solid #6e5e3e;
+  background: #272219;
+  color: #f4d28d;
+  font-size: 11px;
+  font-weight: bold;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .channel-row {
+  display: -webkit-flex;
   display: flex;
+  -webkit-align-items: center;
   align-items: center;
-  gap: 6px;
   border: 1px solid #2b3748;
   background: #202c3a;
   border-radius: 9px;
-  padding: 5px;
+  padding: 4px;
+  margin-bottom: 6px;
 }
 .channel-select {
+  display: -webkit-flex;
   display: flex;
+  -webkit-align-items: center;
   align-items: center;
-  gap: 10px;
-  flex: 1;
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
   min-width: 0;
   text-align: left;
   border: 0;
   background: transparent;
-  padding: 7px;
+  padding: 6px;
   border-radius: 6px;
 }
 .channel-fav {
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
+  width: 34px;
+  height: 34px;
+  -webkit-flex: 0 0 34px;
+  flex: 0 0 34px;
   border: 0;
   background: transparent;
   color: #e6bd70;
-  font-size: 19px;
+  font-size: 17px;
   border-radius: 6px;
 }
-.channel-logo { width: 32px; height: 32px; object-fit: contain; background: #fff; border-radius: 5px; flex: 0 0 32px; }
-.channel-name { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.channel-group { display: block; font-size: 12px; color: #aeb8c4; margin-top: 2px; }
-.empty { color: #aeb8c4; font-size: 14px; line-height: 1.5; padding: 10px; }
+.channel-logo { width: 28px; height: 28px; object-fit: contain; background: #fff; border-radius: 5px; margin-right: 8px; -webkit-flex: 0 0 28px; flex: 0 0 28px; }
+.channel-name { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.channel-group { display: block; font-size: 11px; color: #aeb8c4; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty { color: #aeb8c4; font-size: 13px; line-height: 1.5; padding: 10px; }
 
-.iptv-main { display: flex; flex-direction: column; gap: 10px; }
-.iptv-player-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.iptv-head-text { min-width: 0; }
-.iptv-player-head strong { font-size: 20px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.iptv-player-head p { margin: 3px 0 0; color: #aeb8c4; font-size: 14px; }
+.iptv-player-head {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+}
+.iptv-head-text { min-width: 0; -webkit-flex: 1; flex: 1; margin-right: 10px; }
+.iptv-player-head strong { font-size: 18px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.iptv-player-head p { margin: 2px 0 0; color: #aeb8c4; font-size: 12px; }
+.epg-line { color: #f4d28d !important; font-size: 12px !important; }
 
 .iptv-player-wrap {
-  flex: 1;
-  min-height: 200px;
+  -webkit-flex: 1 1 0%;
+  flex: 1 1 0%;
+  min-height: 240px;
   background: #05070a;
   border-radius: 10px;
   overflow: hidden;
+  display: -webkit-flex;
   display: flex;
+  -webkit-flex-direction: column;
   flex-direction: column;
 }
-.iptv-stage { position: relative; flex: 1; min-height: 0; background: #000; }
-.iptv-stage video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+.iptv-player-wrap.playing {
+  background: transparent;
+  border-radius: 0;
+}
+.iptv-stage {
+  position: relative;
+  -webkit-flex: 1 1 0%;
+  flex: 1 1 0%;
+  width: 100%;
+  min-height: 190px;
+  background: #000;
+  overflow: hidden;
+}
+.iptv-player-wrap.playing .iptv-stage { background: transparent; }
+.iptv-stage video {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
+  display: block;
+}
 .iptv-player-wrap.playing #iptv-placeholder { display: none; }
 
 .media-controls {
+  -webkit-flex: 0 0 auto;
   flex: 0 0 auto;
+  display: -webkit-flex;
   display: flex;
+  -webkit-align-items: center;
   align-items: center;
-  gap: 8px;
+  -webkit-flex-wrap: wrap;
   flex-wrap: wrap;
-  padding: 9px;
+  padding: 7px;
   background: #111923;
   border-top: 1px solid #243040;
 }
-.media-controls .control { min-height: 38px; padding: 6px 11px; }
-.media-time { font-size: 13px; color: #f0d69f; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.seek { flex: 1; min-width: 100px; accent-color: #d4a74f; height: 24px; cursor: pointer; }
+.media-controls > * { margin: 2px 5px 2px 0; }
+.media-controls .control { min-height: 34px; padding: 4px 9px; }
+.media-time { font-size: 12px; color: #f0d69f; white-space: nowrap; }
+.seek { -webkit-flex: 1 1 80px; flex: 1 1 80px; min-width: 80px; accent-color: #d4a74f; height: 22px; cursor: pointer; }
 .player-wrap:not(.hls-active) #episode-controls { display: none; }
 .iptv-player-wrap:not(.playing) #iptv-controls { opacity: 0.55; }
 
 .player-wrap.fullscreen, .iptv-player-wrap.fullscreen {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   z-index: 99;
   border-radius: 0;
+  background: transparent;
+}
+.player-wrap.fullscreen .video-stage, .iptv-player-wrap.fullscreen .iptv-stage {
+  background: transparent;
+}
+.player-wrap.fullscreen #episode-controls, .iptv-player-wrap.fullscreen #iptv-controls {
+  display: -webkit-flex;
+  display: flex;
+  position: relative;
+  z-index: 35;
 }
 
-.playlist-tools { display: flex; flex-direction: column; gap: 8px; }
-.tool-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.tool-row input { flex: 1; min-width: 150px; }
-.playlist-tools textarea, .settings-card textarea {
+.playlist-tools > * { margin-bottom: 6px; }
+.tool-row { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.tool-row > * { margin: 0 6px 5px 0; }
+.tool-row input { -webkit-flex: 1 1 140px; flex: 1 1 140px; min-width: 120px; }
+.playlist-tools textarea, .settings-card textarea, .modal-card textarea {
   width: 100%;
   resize: vertical;
-  min-height: 58px;
+  min-height: 50px;
   max-height: 110px;
   font-family: monospace;
   font-size: 12px;
 }
 
-.settings-view { padding: 20px 4.5%; overflow: auto; }
-.settings-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-  align-content: start;
+.field { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 6px; }
+.field > span { display: block; margin-bottom: 4px; }
+.field input, .field select { width: 100%; min-height: 36px; }
+.field-row { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: flex-end; align-items: flex-end; }
+.field-row > * { -webkit-flex: 1 1 120px; flex: 1 1 120px; margin: 0 8px 6px 0; min-width: 110px; }
+.field-row > button { -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+
+.diag-box {
+  margin: 0;
+  padding: 9px;
+  border-radius: 8px;
+  background: #0d131c;
+  border: 1px solid #2b3748;
+  font-family: monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #dbe2eb;
+  white-space: pre-wrap;
+  max-height: 150px;
+  overflow: auto;
 }
-.settings-card { display: flex; flex-direction: column; gap: 12px; }
-.settings-wide { grid-column: 1 / -1; }
-.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #cbd5e1; }
-.field input, .field select { width: 100%; min-height: 44px; }
+.history-list { max-height: 130px; overflow-y: auto; }
+.history-row {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  padding: 5px 8px;
+  margin-bottom: 4px;
+  border-radius: 6px;
+  background: #141c27;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+.history-row span:last-child { color: #94a3b8; white-space: nowrap; margin-left: 8px; }
 
 .digit-osd {
   position: fixed;
-  top: 90px;
-  right: 5%;
+  top: 78px;
+  right: 36px;
   z-index: 120;
-  background: rgba(16, 21, 29, 0.94);
+  background: rgba(16, 21, 29, 0.95);
   border: 2px solid #d4a74f;
   border-radius: 10px;
-  padding: 12px 20px;
-  font-size: 28px;
+  padding: 10px 18px;
+  font-size: 24px;
   font-weight: bold;
   color: #f4d28d;
-  font-variant-numeric: tabular-nums;
 }
-.digit-osd[hidden] { display: none; }
+.dimmer-overlay {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: #000;
+  pointer-events: none;
+  z-index: 95;
+  opacity: 0;
+}
+.overscan-frame {
+  position: fixed;
+  top: 5%;
+  right: 5%;
+  bottom: 5%;
+  left: 5%;
+  border: 2px dashed #e8bd69;
+  pointer-events: none;
+  z-index: 130;
+  text-align: center;
+  padding-top: 8px;
+}
+.overscan-frame span {
+  background: rgba(16, 21, 29, 0.9);
+  color: #f4d28d;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: bold;
+  border-radius: 5px;
+}
+
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 140;
+  background: rgba(5, 8, 12, 0.85);
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-card {
+  width: 360px;
+  max-width: 96%;
+  background: #171f2b;
+  border: 1px solid #d4a74f;
+  border-radius: 14px;
+  padding: 18px;
+  text-align: center;
+}
+.modal-card > * { margin-bottom: 10px; }
+.modal-card > *:last-child { margin-bottom: 0; }
+.modal-card h2 { margin: 0; font-size: 18px; color: #f4d28d; }
+.modal-wide { width: 760px; max-height: 82%; text-align: left; }
+.modal-add-pl { width: 520px; text-align: left; }
+.pin-dots { font-size: 24px; letter-spacing: 12px; color: #f4d28d; padding: 4px 0; }
+.pin-pad, .dpad, .numpad, .remote-row, .remote-grid-top, .remote-media {
+  overflow: hidden;
+  font-size: 0;
+}
+.pin-pad .r-btn, .dpad .r-btn, .numpad .r-btn, .remote-row .r-btn {
+  display: inline-block;
+  width: 31%;
+  margin: 1%;
+  vertical-align: top;
+}
+.dpad-spacer { display: inline-block; width: 31%; margin: 1%; height: 36px; }
+.remote-grid-top .r-btn, .remote-media .r-btn {
+  display: inline-block;
+  width: 23%;
+  margin: 1%;
+  vertical-align: top;
+}
+.epg-grid { overflow-y: auto; max-height: 360px; }
+.epg-row {
+  padding: 9px 11px;
+  margin-bottom: 7px;
+  border-radius: 8px;
+  background: #1f2938;
+  border: 1px solid #2e3b4f;
+  font-size: 13px;
+}
+.epg-row strong { display: block; color: #f4d28d; font-size: 14px; margin-bottom: 3px; }
+.epg-row span { display: block; color: #cbd5e1; }
 
 .remote-drawer {
   position: fixed;
-  top: 84px;
-  right: 20px;
-  bottom: 52px;
-  width: 264px;
+  top: 72px;
+  right: 16px;
+  bottom: 44px;
+  width: 260px;
   z-index: 110;
   background: rgba(16, 21, 29, 0.97);
   border: 1px solid #d4a74f;
   border-radius: 16px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  overflow: auto;
+  padding: 12px;
+  overflow-y: auto;
 }
-.remote-drawer[hidden] { display: none; }
-.remote-head { display: flex; align-items: center; justify-content: space-between; font-size: 15px; }
-.remote-head .control { min-height: 32px; padding: 4px 10px; }
-.remote-grid-top, .remote-media { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.dpad, .numpad, .remote-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.remote-drawer > * { margin-bottom: 7px; }
+.remote-head {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.remote-head .control { min-height: 30px; padding: 3px 9px; }
 .r-btn {
-  min-height: 40px;
+  min-height: 36px;
   border-radius: 8px;
   border: 1px solid #3c485a;
   background: #222d3d;
   color: #f3efe6;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: bold;
 }
 .r-btn:hover { border-color: #d4a74f; }
@@ -490,33 +1020,34 @@ video.fit-cover { object-fit: cover; }
 .r-blue { background: #1e3a8a; border-color: #2563eb; }
 
 .remote-bar {
+  -webkit-flex: 0 0 auto;
   flex: 0 0 auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  padding: 8px 4.5%;
+  text-align: center;
+  padding: 6px 20px;
   background: #141c26;
   border-top: 1px solid #2a3545;
-  font-size: 12px;
+  font-size: 11px;
   color: #aeb8c4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.remote-bar span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.key-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.remote-bar span { display: inline-block; margin: 0 8px; white-space: nowrap; }
+.key-dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
 .key-dot.red { background: #dc2626; }
 .key-dot.green { background: #16a34a; }
 .key-dot.yellow { background: #d97706; }
 .key-dot.blue { background: #2563eb; }
 
 @media (max-width: 980px) {
-  #episodes-view { grid-template-columns: minmax(0, 1fr) 290px; padding: 14px; gap: 12px; }
-  .iptv-view { grid-template-columns: 290px minmax(0, 1fr); padding: 14px; gap: 12px; }
-  .settings-grid { grid-template-columns: 1fr; }
+  #episodes-view, .iptv-view { padding: 10px 14px; }
+  .episodes-panel { -webkit-flex: 0 0 280px; flex: 0 0 280px; width: 280px; }
+  .iptv-sidebar { -webkit-flex: 0 0 270px; flex: 0 0 270px; width: 270px; }
+  .settings-card { float: none; width: 100%; margin-right: 0; }
 }
 @media (max-width: 680px) {
-  #episodes-view, .iptv-view { grid-template-columns: 1fr; grid-template-rows: minmax(260px, 1fr) 220px; }
-  .iptv-view { grid-template-rows: 210px minmax(280px, 1fr); }
-  .tab { min-width: 110px; padding: 0 10px; font-size: 12px; }
+  #episodes-view, .iptv-view { -webkit-flex-direction: column; flex-direction: column; }
+  .player-panel, .iptv-sidebar { margin-right: 0; margin-bottom: 10px; }
+  .episodes-panel, .iptv-sidebar { -webkit-flex: 0 0 210px; flex: 0 0 210px; width: 100%; }
   .remote-bar { display: none; }
 }

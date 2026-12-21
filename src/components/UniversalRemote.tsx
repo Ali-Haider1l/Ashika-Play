@@ -37,6 +37,10 @@ export type RemoteActionType =
   | 'COLOR_GREEN'
   | 'COLOR_YELLOW'
   | 'COLOR_BLUE'
+  | 'SKIP_INTRO'
+  | 'DIMMER'
+  | 'PICTURE'
+  | 'OVERSCAN'
   | 'DIGIT';
 
 interface UniversalRemoteProps {
@@ -255,6 +259,38 @@ export function UniversalRemote({
           className="h-9 rounded-lg bg-[#1c2533] border border-[#2f3b4d] text-xs font-semibold hover:border-[#d5a34a] cursor-pointer"
         >
           CH+
+        </button>
+      </div>
+
+      {/* v1.5.0 quick smart-TV actions */}
+      <div className="grid grid-cols-4 gap-1.5">
+        <button
+          type="button"
+          onClick={() => onCommand('SKIP_INTRO')}
+          className="h-8 rounded-lg bg-[#1c2533] border border-[#2f3b4d] text-[10px] font-semibold text-[#e5c47c] hover:border-[#d5a34a] cursor-pointer"
+        >
+          Skip
+        </button>
+        <button
+          type="button"
+          onClick={() => onCommand('DIMMER')}
+          className="h-8 rounded-lg bg-[#1c2533] border border-[#2f3b4d] text-[10px] font-semibold text-[#cbd5e1] hover:border-[#d5a34a] cursor-pointer"
+        >
+          Dim
+        </button>
+        <button
+          type="button"
+          onClick={() => onCommand('PICTURE')}
+          className="h-8 rounded-lg bg-[#1c2533] border border-[#2f3b4d] text-[10px] font-semibold text-[#cbd5e1] hover:border-[#d5a34a] cursor-pointer"
+        >
+          Pic
+        </button>
+        <button
+          type="button"
+          onClick={() => onCommand('OVERSCAN')}
+          className="h-8 rounded-lg bg-[#1c2533] border border-[#2f3b4d] text-[10px] font-semibold text-[#cbd5e1] hover:border-[#d5a34a] cursor-pointer"
+        >
+          Safe
         </button>
       </div>
 

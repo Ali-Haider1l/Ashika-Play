@@ -57,8 +57,8 @@ export function sanitizeAppId(input?: string): string {
 }
 
 export function sanitizeVersion(input?: string): string {
-  const raw = (input || '1.4.0').trim();
-  return /^\d+\.\d+\.\d+$/.test(raw) ? raw : '1.4.0';
+  const raw = (input || '1.5.4').trim();
+  return /^\d+\.\d+\.\d+$/.test(raw) ? raw : '1.5.4';
 }
 
 export function buildM3uFromEpisodes(episodes: EpisodeRecord[], extraM3u?: string): string {
@@ -127,8 +127,10 @@ export function buildWebosIpk(fixedRepoDir: string, options: IpkBuildOptions = {
       'index.html',
       'style.css',
       'iptv-core.js',
+      'ep-artwork.js',
       'remote-control.js',
       'app.js',
+      'version.json',
       'icon.svg',
       'icon.png',
       'largeIcon.png',
