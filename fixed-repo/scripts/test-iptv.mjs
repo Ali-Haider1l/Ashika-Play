@@ -241,7 +241,7 @@ assert.equal(catchupPlaylist[0].catchup, "append");
 assert.equal(catchupPlaylist[0].catchupDays, 3);
 assert.equal(
   core.buildCatchupUrl(catchupPlaylist[0], Date.UTC(2026, 11, 26, 10, 0), Date.UTC(2026, 11, 26, 11, 0), Date.UTC(2026, 11, 26, 12, 0)),
-  "https://iptv.example/live/news/index.m3u8?utc=1798288800&lutc=1798292400&duration=3600"
+  "https://iptv.example/live/news/index.m3u8?utc=1798279200&lutc=1798282800&duration=3600"
 );
 assert.equal(core.buildCatchupUrl({ url: "https://example.com/live.m3u8" }, Date.now()-3600000, Date.now()-1800000, Date.now()), "");
 const coverage = core.getEpgCoverage([
