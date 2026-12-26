@@ -2063,9 +2063,10 @@
     var hintEl = $("bridge-qr-hint");
     var rawUrl = urlEl ? String(urlEl.value || "").trim().replace(/\/+$/, "") : "";
     var room = codeEl ? String(codeEl.value || "").trim() : "";
+    var pairing = room ? ("?token=" + encodeURIComponent(room)) : "";
     var target = /^https?:\/\//i.test(rawUrl)
-      ? (rawUrl + (room ? ("/?room=" + encodeURIComponent(room)) : ""))
-      : ("http://192.168.1.50:8787" + (room ? ("/?room=" + encodeURIComponent(room)) : ""));
+      ? (rawUrl + (pairing ? ("/" + pairing) : ""))
+      : ("http://192.168.1.50:8787" + (pairing ? ("/" + pairing) : ""));
     if (window.AshikaQr && window.AshikaQr.renderSvg) {
       box.innerHTML = window.AshikaQr.renderSvg(target, 104);
     }
@@ -2083,7 +2084,11 @@
       return "";
     }
     var room = $("bridge-code-input") ? String($("bridge-code-input").value || "").trim() : "";
-    return clean + "/state?room=" + encodeURIComponent(room || "default");
+    if (!room) {
+      if ($("bridge-status")) $("bridge-status").textContent = "Enter the bridge pairing code shown in the bridge terminal.";
+      return "";
+    }
+    return clean + "/state?room=" + encodeURIComponent(room);
   }
 
   function syncBackupToPhone() {
@@ -2095,6 +2100,7 @@
     var xhr = new XMLHttpRequest();
     xhr.open("POST", endpoint, true);
     xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.setRequestHeader("Authorization", "Bearer " + String($("bridge-code-input").value || "").trim());
     xhr.timeout = 12000;
     xhr.onload = function () {
       if (xhr.status >= 200 && xhr.status < 300) {
@@ -2115,6 +2121,7 @@
     }
     var xhr = new XMLHttpRequest();
     xhr.open("GET", endpoint, true);
+    xhr.setRequestHeader("Authorization", "Bearer " + String($("bridge-code-input").value || "").trim());
     xhr.timeout = 12000;
     xhr.onload = function () {
       if (xhr.status < 200 || xhr.status >= 300) {
@@ -2162,8 +2169,13 @@
       $("bridge-status").textContent = "This TV browser does not support EventSource (SSE).";
       return;
     }
-    var room = encodeURIComponent(String(code || "default").trim() || "default");
-    var streamUrl = clean + "/events?room=" + room;
+    var pairingCode = String(code || "").trim();
+    if (!pairingCode) {
+      $("bridge-status").textContent = "Enter the pairing code printed by phone-remote-bridge.mjs first.";
+      return;
+    }
+    var room = encodeURIComponent(pairingCode);
+    var streamUrl = clean + "/events?room=" + room + "&token=" + room;
     safeStore("ashika.bridge", { url: clean, code: code || "" });
     renderBridgeQr();
     $("bridge-status").textContent = "Connecting to " + clean + "…";

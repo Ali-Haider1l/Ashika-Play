@@ -196,7 +196,10 @@ assert.equal(remote.resolveAction({ keyCode: 67, key: "c", target: { tagName: "D
 const qrCode = fs.readFileSync("webos-app/qr.js", "utf8");
 const qrCtx = vm.createContext({});
 vm.runInContext(qrCode, qrCtx, { filename: "webos-app/qr.js" });
-const qrSvg = qrCtx.AshikaQr.renderSvg("http://192.168.1.50:8787/?room=ashika", 104);
+const qrSvg = qrCtx.AshikaQr.renderSvg("http://192.168.1.50:8787/?token=ashika", 104);
+const longPairingUrl = "http://255.255.255.255:65535/?token=" + "a".repeat(96);
+assert.ok(Buffer.byteLength(longPairingUrl, "utf8") + 2 <= 136, "maximum pairing QR URL must fit the bundled version-6 QR encoder");
+assert.equal(qrCtx.AshikaQr.encodeQr(longPairingUrl).length, 41, "maximum pairing URL must fit without truncation");
 assert.ok(qrSvg.startsWith("<svg ") && qrSvg.includes("</svg>"), "AshikaQr.renderSvg must output valid inline SVG");
 
 // Bundled playlist and EPG integrity: validate every channel record and report mapping coverage.
@@ -266,6 +269,7 @@ assert.equal(core.formatLocalWatermarkTime({ hour: 17, minute: 5 }, "Asia/Dhaka"
 
 const appHtml = fs.readFileSync("webos-app/index.html", "utf8");
 const appJs = fs.readFileSync("webos-app/app.js", "utf8");
+assert.ok(appJs.includes('"?token="'), "TV pairing QR must include the token only once to fit QR capacity");
 assert.equal((appHtml.match(/data-watermark-clock/g) || []).length, 2, "both live and on-demand players must show local-time watermark");
 assert.ok(appHtml.includes('id="watermark-clock-btn"'), "time watermark must be configurable");
 assert.ok(appJs.includes("time/getSystemTime"), "TV clock must subscribe to LG system time");
