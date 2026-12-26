@@ -6860,9 +6860,27 @@
   });
 
   function buildFullBackupPayload() {
+    var profileStates = {};
+    var profileKeys = ["favorites", "progress", "history", "recentChannels", "speedDials", "hiddenChannels", "customNames", "customTopList"];
+    for (var p = 0; p < PROFILE_LIST.length; p++) {
+      var profileId = PROFILE_LIST[p];
+      profileStates[profileId] = {};
+      for (var k = 0; k < profileKeys.length; k++) {
+        var profileData = readStore("ashika.p." + profileId + "." + profileKeys[k], null);
+        if (profileData !== null) profileStates[profileId][profileKeys[k]] = profileData;
+      }
+    }
     return {
       version: APP_VERSION,
       exportedAt: new Date().toISOString(),
+      activeProfile: activeProfile,
+      profileStates: profileStates,
+      watermarkClockEnabled: watermarkClockEnabled,
+      cornerClockEnabled: cornerClockEnabled,
+      audioNormEnabled: audioNormEnabled,
+      voiceBoostEnabled: voiceBoostEnabled,
+      channelMirrorLatency: channelMirrorLatency,
+      mirrorFailureMap: mirrorFailureMap,
       favorites: favorites,
       progress: progressMap,
       history: watchHistory,
@@ -6895,6 +6913,51 @@
   function restoreFromBackupJson(rawText) {
     try {
       var parsed = JSON.parse(rawText);
+      if (parsed.activeProfile && PROFILE_LIST.indexOf(parsed.activeProfile) >= 0) {
+        activeProfile = parsed.activeProfile;
+        safeStore("ashika.activeProfile", activeProfile);
+        if ($("profile-select")) $("profile-select").value = activeProfile;
+      }
+      if (parsed.profileStates && typeof parsed.profileStates === "object") {
+        var allowedProfileKeys = ["favorites", "progress", "history", "recentChannels", "speedDials", "hiddenChannels", "customNames", "customTopList"];
+        for (var profileId in parsed.profileStates) {
+          if (PROFILE_LIST.indexOf(profileId) < 0 || !parsed.profileStates[profileId]) continue;
+          for (var pk = 0; pk < allowedProfileKeys.length; pk++) {
+            var profileKeyName = allowedProfileKeys[pk];
+            if (typeof parsed.profileStates[profileId][profileKeyName] !== "undefined") {
+              safeStore("ashika.p." + profileId + "." + profileKeyName, parsed.profileStates[profileId][profileKeyName]);
+            }
+          }
+        }
+        loadProfileState();
+      }
+      if (typeof parsed.watermarkClockEnabled === "boolean") {
+        watermarkClockEnabled = parsed.watermarkClockEnabled;
+        safeStore("ashika.watermarkClock", watermarkClockEnabled);
+        updateWatermarkClockUi();
+      }
+      if (typeof parsed.cornerClockEnabled === "boolean") {
+        cornerClockEnabled = parsed.cornerClockEnabled;
+        safeStore("ashika.cornerClock", cornerClockEnabled);
+        applyStageClockUi();
+      }
+      if (typeof parsed.audioNormEnabled === "boolean") {
+        audioNormEnabled = parsed.audioNormEnabled;
+        safeStore("ashika.audioNorm", audioNormEnabled);
+      }
+      if (typeof parsed.voiceBoostEnabled === "boolean") {
+        voiceBoostEnabled = parsed.voiceBoostEnabled;
+        safeStore("ashika.voiceBoost", voiceBoostEnabled);
+        applyAudioProcessing();
+      }
+      if (parsed.channelMirrorLatency && typeof parsed.channelMirrorLatency === "object") {
+        channelMirrorLatency = parsed.channelMirrorLatency;
+        safeStore("ashika.mirrorLatency", channelMirrorLatency);
+      }
+      if (parsed.mirrorFailureMap && typeof parsed.mirrorFailureMap === "object") {
+        mirrorFailureMap = parsed.mirrorFailureMap;
+        safeStore("ashika.mirrorFailures", mirrorFailureMap);
+      }
       if (parsed.favorites) { favorites = parsed.favorites; safeStore(profileKey("favorites"), favorites); }
       if (parsed.progress) { progressMap = parsed.progress; safeStore(profileKey("progress"), progressMap); }
       if (Array.isArray(parsed.history)) { watchHistory = parsed.history; safeStore(profileKey("history"), watchHistory); }
