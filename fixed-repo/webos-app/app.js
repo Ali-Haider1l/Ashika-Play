@@ -2750,6 +2750,17 @@
   }
 
   function ensureAudioNormalizer() {
+    var mediaUrl = video.currentSrc || video.src || "";
+    if (!mediaUrl) {
+      audioNormStatus = "Play a channel before enabling audio effects";
+      return false;
+    }
+    var mediaOrigin = document.createElement("a");
+    mediaOrigin.href = mediaUrl;
+    if (mediaOrigin.protocol !== window.location.protocol || mediaOrigin.host !== window.location.host) {
+      audioNormStatus = "Native audio only (cross-origin stream)";
+      return false;
+    }
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) {
       audioNormStatus = "Unavailable";
@@ -2796,7 +2807,12 @@
       return;
     }
     if (!ensureAudioNormalizer()) {
+      audioNormEnabled = false;
+      voiceBoostEnabled = false;
+      safeStore("ashika.audioNorm", false);
+      safeStore("ashika.voiceBoost", false);
       updateEnhancementButtons();
+      if ($("enhancements-status")) $("enhancements-status").textContent = audioNormStatus + ". Audio playback remains on the TV's native audio path.";
       return;
     }
     if (audioCompRef) {
