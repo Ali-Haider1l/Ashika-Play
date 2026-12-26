@@ -80,7 +80,7 @@
             <video id="episode-video" playsinline webkit-playsinline preload="auto"></video>
             <iframe id="provider" title="Episode provider fallback player" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
 
-            <div id="episode-watermark" class="ashika-watermark" aria-hidden="true"><span class="wm-dot"></span>Ashika Jahan Mira</div>
+            <div id="episode-watermark" class="ashika-watermark" aria-hidden="true"><span class="wm-dot"></span><span class="wm-brand">Ashika Jahan Mira</span><span class="wm-separator">·</span><span class="wm-clock" data-watermark-clock>--:--</span></div>
             <button id="episode-exit-fs" class="control primary exit-fs-btn" type="button">✕ EXIT FULLSCREEN</button>
 
             <div id="sub-overlay" class="sub-overlay sub-medium sub-white sub-bg-45" hidden aria-live="off"></div>
@@ -249,7 +249,7 @@
               <h2>Ready for live TV</h2>
               <p>Select a channel, M3U playlist, or YouTube playlist URL.</p>
             </div>
-            <div id="iptv-watermark" class="ashika-watermark" aria-hidden="true"><span class="wm-dot"></span>Ashika Jahan Mira</div>
+            <div id="iptv-watermark" class="ashika-watermark" aria-hidden="true"><span class="wm-dot"></span><span class="wm-brand">Ashika Jahan Mira</span><span class="wm-separator">·</span><span class="wm-clock" data-watermark-clock>--:--</span></div>
             <div id="stage-clock-overlay" class="stage-clock-overlay" hidden aria-hidden="true">--:--</div>
             <div id="stats-hud" class="stats-hud" hidden aria-live="off"></div>
             <button id="iptv-exit-fs" class="control primary exit-fs-btn" type="button">✕ EXIT FULLSCREEN</button>
@@ -729,6 +729,7 @@
             </label>
             <div class="tool-row" style="margin-top:16px">
               <button id="corner-clock-btn" class="control" type="button">STAGE CLOCK: OFF</button>
+              <button id="watermark-clock-btn" class="control selected" type="button">TIME WATERMARK: ON</button>
               <button id="ticker-toggle-btn" class="control selected" type="button">RADAR TICKER: ON</button>
             </div>
           </div>
