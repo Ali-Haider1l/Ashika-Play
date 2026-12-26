@@ -197,9 +197,9 @@ const qrCode = fs.readFileSync("webos-app/qr.js", "utf8");
 const qrCtx = vm.createContext({});
 vm.runInContext(qrCode, qrCtx, { filename: "webos-app/qr.js" });
 const qrSvg = qrCtx.AshikaQr.renderSvg("http://192.168.1.50:8787/?token=ashika", 104);
-const longPairingUrl = "http://192.168.1.50:8787/?token=" + "a".repeat(64);
-assert.ok(Buffer.byteLength(longPairingUrl, "utf8") + 2 <= 136, "pairing QR URL must fit the bundled version-6 QR encoder");
-assert.equal(qrCtx.AshikaQr.encodeQr(longPairingUrl).length, 41, "long pairing URL must fit without truncation");
+const longPairingUrl = "http://192.168.1.50:8787/?token=" + "a".repeat(96);
+assert.ok(Buffer.byteLength(longPairingUrl, "utf8") + 2 <= 136, "maximum pairing QR URL must fit the bundled version-6 QR encoder");
+assert.equal(qrCtx.AshikaQr.encodeQr(longPairingUrl).length, 41, "maximum pairing URL must fit without truncation");
 assert.ok(qrSvg.startsWith("<svg ") && qrSvg.includes("</svg>"), "AshikaQr.renderSvg must output valid inline SVG");
 
 // Bundled playlist and EPG integrity: validate every channel record and report mapping coverage.
