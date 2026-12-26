@@ -542,6 +542,31 @@
     return String(url || "").trim();
   }
 
+  function sortChannels(items, mode) {
+    var list = Array.isArray(items) ? items.slice() : [];
+    var sortMode = String(mode || "default");
+    if (sortMode === "default" || !list.length) return list;
+    function channelOf(item) { return item && item.ch ? item.ch : (item || {}); }
+    function value(item, key) { return String(channelOf(item)[key] || "").toLowerCase().trim(); }
+    list = list.map(function (item, index) { return { item: item, index: index }; });
+    list.sort(function (a, b) {
+      var primary = 0;
+      if (sortMode === "name-asc" || sortMode === "name-desc") {
+        primary = value(a.item, "name") < value(b.item, "name") ? -1 : (value(a.item, "name") > value(b.item, "name") ? 1 : 0);
+        if (sortMode === "name-desc") primary *= -1;
+      } else if (sortMode === "group-asc" || sortMode === "group-desc") {
+        primary = value(a.item, "group") < value(b.item, "group") ? -1 : (value(a.item, "group") > value(b.item, "group") ? 1 : 0);
+        if (sortMode === "group-desc") primary *= -1;
+        if (!primary) {
+          var an = value(a.item, "name"), bn = value(b.item, "name");
+          primary = an < bn ? -1 : (an > bn ? 1 : 0);
+        }
+      }
+      return primary || a.index - b.index;
+    });
+    return list.map(function (entry) { return entry.item; });
+  }
+
   return {
     parseM3U: parseM3U,
     buildM3U: buildM3U,
@@ -562,6 +587,7 @@
     buildCatchupUrl: buildCatchupUrl,
     getEpgCoverage: getEpgCoverage,
     rankMirrors: rankMirrors,
+    sortChannels: sortChannels,
     formatLocalWatermarkTime: formatLocalWatermarkTime,
     parseSubtitles: parseSubtitles,
     findActiveCue: findActiveCue,
