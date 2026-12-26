@@ -69,6 +69,10 @@ try {
   assert.equal(trustedOriginResponse.status, 200);
   assert.equal(trustedOriginResponse.headers.get("access-control-allow-origin"), trustedOrigin);
 
+  const webOsOriginResponse = await fetch(base + "/health", { headers: { Origin: "app://com.ashika.salahuddin" } });
+  assert.equal(webOsOriginResponse.status, 200, "packaged webOS app origins must be supported");
+  assert.equal(webOsOriginResponse.headers.get("access-control-allow-origin"), "app://com.ashika.salahuddin");
+
   const unauthCmd = await fetch(base + "/cmd", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
