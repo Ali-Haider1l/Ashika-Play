@@ -73,6 +73,7 @@
 
   // v1.6.0 state
   var channelPage = 0;
+  var channelSortMode = "default";
   var lastChannelIndex = -1;
   var zapTimer = null;
   var hideDeadChannels = false;
@@ -4343,7 +4344,7 @@
           }
         }
       }
-      return items;
+      return core.sortChannels ? core.sortChannels(items, channelSortMode) : items;
     }
     for (var i = 0; i < channels.length; i++) {
       var ch = channels[i];
@@ -4375,7 +4376,7 @@
         return a.index - b.index;
       });
     }
-    return items;
+    return core.sortChannels ? core.sortChannels(items, channelSortMode) : items;
   }
 
   function renderForYouRow() {
@@ -6213,6 +6214,13 @@
   $("search").addEventListener("input", function () { renderEpisodes(this.value); });
   $("channel-search").addEventListener("input", function () { channelPage = 0; renderChannels(); });
   $("group-filter").addEventListener("change", function () { channelPage = 0; renderChannels(); });
+  if ($("channel-sort")) $("channel-sort").addEventListener("change", function () {
+    var allowed = ["default", "name-asc", "name-desc", "group-asc", "group-desc"];
+    channelSortMode = allowed.indexOf(this.value) >= 0 ? this.value : "default";
+    safeStore("ashika.channelSort", channelSortMode);
+    channelPage = 0;
+    renderChannels();
+  });
   $("playlist-select").addEventListener("change", function () { channelPage = 0; switchPlaylist(this.value); });
   $("delete-playlist").addEventListener("click", function () {
     if (activePlaylistId === "builtin" || activePlaylistId === "bdix-iptv") return;
@@ -7324,6 +7332,9 @@
   startupFullscreen = readStore("ashika.startupFullscreen", true) !== false;
   autoSkipDead = readStore("ashika.autoSkipDead", true) !== false;
   favFirstMode = !!readStore("ashika.favFirst", false);
+  channelSortMode = String(readStore("ashika.channelSort", "default") || "default");
+  if (["default", "name-asc", "name-desc", "group-asc", "group-desc"].indexOf(channelSortMode) < 0) channelSortMode = "default";
+  if ($("channel-sort")) $("channel-sort").value = channelSortMode;
   if ($("fav-first-btn")) {
     $("fav-first-btn").textContent = "★ TOP: " + (favFirstMode ? "ON" : "OFF");
     toggleClass($("fav-first-btn"), "selected", favFirstMode);
