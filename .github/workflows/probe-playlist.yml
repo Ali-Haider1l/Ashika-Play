@@ -1,0 +1,35 @@
+name: Manual full playlist health probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Number of channels to probe (0 = all)"
+        required: false
+        default: "0"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Probe channel URLs and HLS manifests
+        working-directory: fixed-repo
+        env:
+          ASHIKA_PROBE_LIMIT: ${{ inputs.limit }}
+        run: node scripts/probe-playlist.mjs
+        continue-on-error: true
+      - name: Upload probe report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ashika-playlist-probe-report
+          path: fixed-repo/playlist-probe-report.json
+          if-no-files-found: warn
