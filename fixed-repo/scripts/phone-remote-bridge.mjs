@@ -13,6 +13,7 @@ import os from "node:os";
 
 const PORT = Number(process.argv[2] || process.env.PORT || 8787);
 const rooms = new Map();
+const syncStates = new Map();
 
 const ALLOWED_ACTIONS = new Set([
   "UP", "DOWN", "LEFT", "RIGHT", "OK", "BACK",
@@ -135,6 +136,11 @@ const REMOTE_HTML = `<!doctype html>
     <button onclick="send('DIGIT','0')">0</button>
     <button onclick="send('BACK')">ESC</button>
   </div>
+  <div class="g2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+    <button onclick="downloadTvBackup()">⬇ TV BACKUP</button>
+    <button onclick="document.getElementById('backupFile').click()">⬆ SEND BACKUP TO TV</button>
+  </div>
+  <input id="backupFile" type="file" accept=".json,application/json" hidden>
   <div id="log">Ready</div>
 <script>
   const roomEl = document.getElementById('room');
@@ -164,6 +170,36 @@ const REMOTE_HTML = `<!doctype html>
     if (!txt) { document.getElementById('log').textContent = 'Enter a channel name or stream URL first.'; return; }
     send(action, undefined, txt);
   }
+  async function downloadTvBackup() {
+    const room = roomEl.value.trim() || 'default';
+    try {
+      const res = await fetch('/state?room=' + encodeURIComponent(room));
+      const data = await res.json();
+      if (!res.ok || !data.payload) throw new Error(data.error || 'No TV backup synced yet');
+      const blob = new Blob([JSON.stringify(data.payload, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'ashika-tv-phone-sync.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      document.getElementById('log').textContent = 'TV backup downloaded.';
+    } catch (e) { document.getElementById('log').textContent = e.message || 'Could not download TV backup.'; }
+  }
+  document.getElementById('backupFile').addEventListener('change', async function() {
+    const file = this.files && this.files[0];
+    if (!file) return;
+    try {
+      const raw = await file.text();
+      const payload = JSON.parse(raw);
+      const room = roomEl.value.trim() || 'default';
+      const res = await fetch('/state?room=' + encodeURIComponent(room), {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Upload failed');
+      document.getElementById('log').textContent = 'Backup uploaded. On TV, choose SYNC FROM PHONE.';
+    } catch (e) { document.getElementById('log').textContent = e.message || 'Could not upload backup.'; }
+    this.value = '';
+  });
 </script>
 </body>
 </html>`;
@@ -187,6 +223,36 @@ const server = http.createServer((req, res) => {
   if (req.method === "GET" && parsed.pathname === "/health") {
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ ok: true, rooms: rooms.size }));
+    return;
+  }
+
+  if (parsed.pathname === "/state" && req.method === "GET") {
+    const roomId = String(parsed.searchParams.get("room") || "default").slice(0, 24);
+    const state = syncStates.get(roomId);
+    res.writeHead(state ? 200 : 404, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(state ? { ok: true, updatedAt: state.updatedAt, payload: state.payload } : { ok: false, error: "No synced backup for this room yet." }));
+    return;
+  }
+
+  if (parsed.pathname === "/state" && req.method === "POST") {
+    const roomId = String(parsed.searchParams.get("room") || "default").slice(0, 24);
+    let body = "";
+    req.on("data", (chunk) => {
+      body += chunk;
+      if (body.length > 2 * 1024 * 1024) req.destroy();
+    });
+    req.on("end", () => {
+      try {
+        const payload = JSON.parse(body || "{}");
+        if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("Backup must be a JSON object");
+        syncStates.set(roomId, { updatedAt: Date.now(), payload });
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: true, updatedAt: Date.now() }));
+      } catch (error) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: false, error: error.message || "Invalid backup JSON" }));
+      }
+    });
     return;
   }
 
