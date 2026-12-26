@@ -231,4 +231,34 @@ const coveragePct = bundledChannels.length ? (mappedChannelRows / bundledChannel
 console.log("Bundled playlist integrity: " + bundledChannels.length + " channels, " + seenChannelUrls.size + " unique URLs.");
 console.log("Bundled EPG mapping coverage: " + mappedChannelRows + "/" + bundledChannels.length + " channel rows (" + coveragePct.toFixed(1) + "%).");
 
+// Feature upgrades: EPG coverage, provider-supported catch-up, mirror health ranking and TV local clock formatting.
+const catchupPlaylist = core.parseM3U([
+  "#EXTM3U",
+  '#EXTINF:-1 tvg-id="news1" catchup="append" catchup-days="3" catchup-source="?utc={utc}&lutc={lutc}&duration={duration}",News Catchup',
+  "https://iptv.example/live/news/index.m3u8"
+].join("\\n"));
+assert.equal(catchupPlaylist[0].catchup, "append");
+assert.equal(catchupPlaylist[0].catchupDays, 3);
+assert.equal(
+  core.buildCatchupUrl(catchupPlaylist[0], Date.UTC(2026, 11, 26, 10, 0), Date.UTC(2026, 11, 26, 11, 0), Date.UTC(2026, 11, 26, 12, 0)),
+  "https://iptv.example/live/news/index.m3u8?utc=1798288800&lutc=1798292400&duration=3600"
+);
+assert.equal(core.buildCatchupUrl({ url: "https://example.com/live.m3u8" }, Date.now()-3600000, Date.now()-1800000, Date.now()), "");
+const coverage = core.getEpgCoverage([
+  { tvgId: "news1" }, { tvgId: "sports1" }, { tvgId: "" }
+], { news1: [{ start: 1, stop: 2, title: "News" }] });
+assert.equal(coverage.total, 3);
+assert.equal(coverage.matched, 1);
+assert.equal(coverage.missing, 1);
+assert.equal(coverage.withoutId, 1);
+assert.equal(coverage.percent, 33.3);
+const ranked = core.rankMirrors(
+  [{ url: "slow" }, { url: "fast" }, { url: "dead" }],
+  { slow: { ok: true, ms: 900 }, fast: { ok: true, ms: 120 }, dead: { ok: false, ms: 50 } },
+  { dead: 3 }
+);
+assert.deepEqual(ranked.map((item) => item.url), ["fast", "slow", "dead"]);
+assert.equal(core.formatLocalWatermarkTime({ hour: 17, minute: 5 }, "BST", false), "5:05 PM BST");
+assert.equal(core.formatLocalWatermarkTime({ hour: 17, minute: 5 }, "Asia/Dhaka", true), "17:05 Asia/Dhaka");
+
 console.log("PASS: v2.0.0 YouTube, M3U, URL normalization, HLS variants, XMLTV EPG, SRT/VTT subtitles, semver, PIN, QR SVG, remote shortcuts passed");
