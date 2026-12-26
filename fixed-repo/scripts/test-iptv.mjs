@@ -277,3 +277,17 @@ assert.ok(appJs.includes("startCatchupPlayback"), "provider-supported catch-up p
 assert.ok(appHtml.includes('id="audio-profile-select"'), "audio studio presets must be available");
 
 console.log("PASS: v2.0.0 YouTube, M3U, URL normalization, HLS variants, XMLTV EPG, SRT/VTT subtitles, semver, PIN, QR SVG, remote shortcuts passed");
+
+// Stability-first channel sorting: deterministic, stable and non-mutating.
+const sortableChannels = [
+  { name: "Zeta", group: "Sports", url: "https://example.com/z.m3u8" },
+  { name: "Alpha", group: "News", url: "https://example.com/a.m3u8" },
+  { name: "Beta", group: "News", url: "https://example.com/b.m3u8" }
+];
+const originalOrder = sortableChannels.map((channel) => channel.name);
+assert.deepEqual(core.sortChannels(sortableChannels, "name-asc").map((channel) => channel.name), ["Alpha", "Beta", "Zeta"]);
+assert.deepEqual(core.sortChannels(sortableChannels, "name-desc").map((channel) => channel.name), ["Zeta", "Beta", "Alpha"]);
+assert.deepEqual(core.sortChannels(sortableChannels, "group-asc").map((channel) => channel.name), ["Alpha", "Beta", "Zeta"]);
+assert.deepEqual(core.sortChannels(sortableChannels, "default").map((channel) => channel.name), originalOrder);
+assert.deepEqual(sortableChannels.map((channel) => channel.name), originalOrder, "sorting must not mutate the original channel array");
+assert.deepEqual(core.sortChannels([], "name-asc"), [], "empty channel lists should remain empty");
