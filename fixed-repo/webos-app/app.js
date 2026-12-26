@@ -2076,8 +2076,8 @@
   }
 
   function bridgeStateEndpoint() {
-    var clean = $("bridge-url-input") ? String($("bridge-url-input").value || "").trim().replace(/\\/+$/, "") : "";
-    if (!/^https?:\\/\\//i.test(clean)) return "";
+    var clean = $("bridge-url-input") ? String($("bridge-url-input").value || "").trim().replace(/\/+$/, "") : "";
+    if (!/^https?:\/\//i.test(clean)) return "";
     var room = $("bridge-code-input") ? String($("bridge-code-input").value || "").trim() : "";
     return clean + "/state?room=" + encodeURIComponent(room || "default");
   }
@@ -2147,7 +2147,7 @@
   function connectBridge(url, code) {
     disconnectBridge();
     var clean = String(url || "").trim().replace(/\/+$/, "");
-    if (!/^https?:\/\//i.test(clean)) {
+    if (!/^https?:\/\//i.test(clean)) return "";
       $("bridge-status").textContent = "Enter a valid bridge URL (e.g. http://192.168.1.50:8787).";
       return;
     }
