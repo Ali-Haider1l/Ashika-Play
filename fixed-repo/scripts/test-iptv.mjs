@@ -239,6 +239,9 @@ const catchupPlaylist = core.parseM3U([
 ].join("\n"));
 assert.equal(catchupPlaylist[0].catchup, "append");
 assert.equal(catchupPlaylist[0].catchupDays, 3);
+const catchupRoundTrip = core.parseM3U(core.buildM3U(catchupPlaylist));
+assert.equal(catchupRoundTrip[0].catchupSource, catchupPlaylist[0].catchupSource);
+assert.equal(catchupRoundTrip[0].catchupDays, 3);
 assert.equal(
   core.buildCatchupUrl(catchupPlaylist[0], Date.UTC(2026, 11, 26, 10, 0), Date.UTC(2026, 11, 26, 11, 0), Date.UTC(2026, 11, 26, 12, 0)),
   "https://iptv.example/live/news/index.m3u8?utc=1798279200&lutc=1798282800&duration=3600"
@@ -260,5 +263,15 @@ const ranked = core.rankMirrors(
 assert.deepEqual(ranked.map((item) => item.url), ["fast", "slow", "dead"]);
 assert.equal(core.formatLocalWatermarkTime({ hour: 17, minute: 5 }, "BST", false), "5:05 PM BST");
 assert.equal(core.formatLocalWatermarkTime({ hour: 17, minute: 5 }, "Asia/Dhaka", true), "17:05 Asia/Dhaka");
+
+const appHtml = fs.readFileSync("webos-app/index.html", "utf8");
+const appJs = fs.readFileSync("webos-app/app.js", "utf8");
+assert.equal((appHtml.match(/data-watermark-clock/g) || []).length, 2, "both live and on-demand players must show local-time watermark");
+assert.ok(appHtml.includes('id="watermark-clock-btn"'), "time watermark must be configurable");
+assert.ok(appJs.includes("time/getSystemTime"), "TV clock must subscribe to LG system time");
+assert.ok(appJs.includes("syncBackupToPhone") && appJs.includes("syncBackupFromPhone"), "phone sync actions must be present");
+assert.ok(appJs.includes("renderForYouRow"), "profile-aware For You shelf must be present");
+assert.ok(appJs.includes("startCatchupPlayback"), "provider-supported catch-up playback must be wired");
+assert.ok(appHtml.includes('id="audio-profile-select"'), "audio studio presets must be available");
 
 console.log("PASS: v2.0.0 YouTube, M3U, URL normalization, HLS variants, XMLTV EPG, SRT/VTT subtitles, semver, PIN, QR SVG, remote shortcuts passed");
