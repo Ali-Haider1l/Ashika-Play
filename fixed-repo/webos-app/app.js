@@ -6948,7 +6948,8 @@
       if (typeof parsed.voiceBoostEnabled === "boolean") {
         voiceBoostEnabled = parsed.voiceBoostEnabled;
         safeStore("ashika.voiceBoost", voiceBoostEnabled);
-        applyAudioProcessing();
+        if (video.currentSrc || video.src) applyAudioProcessing();
+        else updateEnhancementButtons();
       }
       if (parsed.channelMirrorLatency && typeof parsed.channelMirrorLatency === "object") {
         channelMirrorLatency = parsed.channelMirrorLatency;
@@ -6963,6 +6964,27 @@
       if (Array.isArray(parsed.history)) { watchHistory = parsed.history; safeStore(profileKey("history"), watchHistory); }
       if (Array.isArray(parsed.playlists)) { playlists = parsed.playlists; safeStore("ashika.playlists", playlists); refreshPlaylistSelector(); }
       if (Array.isArray(parsed.seriesPacks)) { seriesPacks = parsed.seriesPacks; safeStore("ashika.seriesPacks", seriesPacks); refreshSeriesSelector(); }
+      if (typeof parsed.autoNext === "boolean") {
+        autoNext = parsed.autoNext;
+        safeStore("ashika.autoNext", autoNext);
+        $("auto-next").textContent = "AUTO-NEXT: " + (autoNext ? "ON" : "OFF");
+      }
+      if (parsed.startupMode && ["off", "last-channel", "first-channel", "last-episode"].indexOf(parsed.startupMode) >= 0) {
+        startupMode = parsed.startupMode;
+        safeStore("ashika.startupMode", startupMode);
+      }
+      if (typeof parsed.startupChannelNum === "number" && parsed.startupChannelNum >= 1) {
+        startupChannelNum = Math.floor(parsed.startupChannelNum);
+        safeStore("ashika.startupChannel", startupChannelNum);
+      }
+      if (typeof parsed.startupFullscreen === "boolean") {
+        startupFullscreen = parsed.startupFullscreen;
+        safeStore("ashika.startupFullscreen", startupFullscreen);
+      }
+      if (typeof parsed.autoSkipDead === "boolean") {
+        autoSkipDead = parsed.autoSkipDead;
+        safeStore("ashika.autoSkipDead", autoSkipDead);
+      }
       if (parsed.remoteProfile && remote.PROFILES[parsed.remoteProfile]) {
         remoteProfile = parsed.remoteProfile;
         safeStore("ashika.remoteProfile", remoteProfile);
