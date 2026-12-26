@@ -42,9 +42,9 @@ async function probe(channel, index) {
         try { await reader.cancel(); } catch {}
       }
     }
-    const isHls = /\\.m3u8(?:$|[?#])/i.test(channel.url);
-    if (isHls && !prefix.replace(/^\\uFEFF/, "").trimStart().startsWith("#EXTM3U")) {
-      return { index, name: channel.name, url: channel.url, ok: false, status: response.status, reason: "Response is not an HLS manifest" };
+    const isHls = channel.url.toLowerCase().indexOf(".m3u8") >= 0;
+    const cleanPrefix = prefix.charCodeAt(0) === 0xfeff ? prefix.slice(1) : prefix;
+    if (isHls && !cleanPrefix.trim().startsWith("#EXTM3U")) { return { index, name: channel.name, url: channel.url, ok: false, status: response.status, reason: "Response is not an HLS manifest" }; }
     }
     return { index, name: channel.name, url: channel.url, ok: true, status: response.status, hls: isHls };
   } catch (error) {
@@ -74,7 +74,7 @@ const report = {
   failed: failed.length,
   results
 };
-await fs.writeFile("playlist-probe-report.json", JSON.stringify(report, null, 2) + "\\n");
+await fs.writeFile("playlist-probe-report.json", JSON.stringify(report, null, 2) + "\n");
 console.log("Playlist probe complete: " + report.passed + "/" + report.checked + " reachable, " + report.failed + " failed.");
 if (failed.length) {
   console.log("First failures:");
