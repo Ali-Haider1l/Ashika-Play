@@ -2075,6 +2075,64 @@
     }
   }
 
+  function bridgeStateEndpoint() {
+    var clean = $("bridge-url-input") ? String($("bridge-url-input").value || "").trim().replace(/\\/+$/, "") : "";
+    if (!/^https?:\\/\\//i.test(clean)) return "";
+    var room = $("bridge-code-input") ? String($("bridge-code-input").value || "").trim() : "";
+    return clean + "/state?room=" + encodeURIComponent(room || "default");
+  }
+
+  function syncBackupToPhone() {
+    var endpoint = bridgeStateEndpoint();
+    if (!endpoint) {
+      if ($("bridge-status")) $("bridge-status").textContent = "Enter and connect a valid LAN Bridge URL first.";
+      return;
+    }
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", endpoint, true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.timeout = 12000;
+    xhr.onload = function () {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        if ($("bridge-status")) $("bridge-status").textContent = "TV backup synced to phone bridge. Open the phone remote and choose TV BACKUP.";
+      } else if ($("bridge-status")) $("bridge-status").textContent = "Phone sync failed (HTTP " + xhr.status + ").";
+    };
+    xhr.onerror = function () { if ($("bridge-status")) $("bridge-status").textContent = "Phone sync failed: bridge is unreachable."; };
+    xhr.ontimeout = xhr.onerror;
+    try { xhr.send(JSON.stringify(buildFullBackupPayload())); }
+    catch (e) { if ($("bridge-status")) $("bridge-status").textContent = "Could not prepare TV backup."; }
+  }
+
+  function syncBackupFromPhone() {
+    var endpoint = bridgeStateEndpoint();
+    if (!endpoint) {
+      if ($("bridge-status")) $("bridge-status").textContent = "Enter and connect a valid LAN Bridge URL first.";
+      return;
+    }
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", endpoint, true);
+    xhr.timeout = 12000;
+    xhr.onload = function () {
+      if (xhr.status < 200 || xhr.status >= 300) {
+        if ($("bridge-status")) $("bridge-status").textContent = "No phone backup found. Upload a JSON backup from the phone remote first.";
+        return;
+      }
+      try {
+        var response = JSON.parse(xhr.responseText || "{}");
+        if (!response.payload) throw new Error("Backup payload is empty.");
+        var raw = JSON.stringify(response.payload);
+        if (restoreFromBackupJson(raw)) {
+          if ($("bridge-status")) $("bridge-status").textContent = "Phone backup restored to this TV successfully.";
+        }
+      } catch (e) {
+        if ($("bridge-status")) $("bridge-status").textContent = "Phone backup is invalid: " + (e.message || String(e));
+      }
+    };
+    xhr.onerror = function () { if ($("bridge-status")) $("bridge-status").textContent = "Could not reach the phone bridge."; };
+    xhr.ontimeout = xhr.onerror;
+    try { xhr.send(); } catch (e) { if ($("bridge-status")) $("bridge-status").textContent = "Could not request phone backup."; }
+  }
+
   // ---- LAN Phone Remote Bridge (SSE) ----
   function disconnectBridge() {
     if (bridgeSource) {
@@ -6424,6 +6482,8 @@
     connectBridge($("bridge-url-input").value, $("bridge-code-input").value);
   });
   $("bridge-disconnect-btn").addEventListener("click", disconnectBridge);
+  if ($("bridge-sync-to-phone-btn")) $("bridge-sync-to-phone-btn").addEventListener("click", syncBackupToPhone);
+  if ($("bridge-sync-from-phone-btn")) $("bridge-sync-from-phone-btn").addEventListener("click", syncBackupFromPhone);
   if ($("bridge-url-input")) $("bridge-url-input").addEventListener("input", renderBridgeQr);
   if ($("bridge-code-input")) $("bridge-code-input").addEventListener("input", renderBridgeQr);
 
