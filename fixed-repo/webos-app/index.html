@@ -222,6 +222,7 @@
       </aside>
 
       <section class="iptv-main">
+        <div id="for-you-row" class="for-you-row" hidden aria-label="Personalized live channels"></div>
         <div class="iptv-player-head">
           <div class="iptv-head-text">
             <strong id="channel-title">IPTV Player</strong>
@@ -715,6 +716,17 @@
         <section class="settings-card">
           <h2>Anti-Buffer Guard, Audio &amp; Visual HUD</h2>
           <p class="notice">Fixes 15-second channel freezes via buffer-gap jumping, live-edge snap, automatic quality downshift, Safe Web Audio loudness normalization, floating clock &amp; TV OSD themes.</p>
+          <div class="field-row">
+            <label class="field">
+              <span>Audio Studio Preset</span>
+              <select id="audio-profile-select">
+                <option value="native">Native TV Audio</option>
+                <option value="normalize">Loudness Normalization</option>
+                <option value="dialogue">Dialogue / Voice Boost</option>
+                <option value="balanced">Balanced (Both Effects)</option>
+              </select>
+            </label>
+          </div>
           <div class="tool-row">
             <button id="anti-buffer-btn" class="control selected" type="button">ANTI-BUFFER: ON</button>
             <button id="live-guard-btn" class="control selected" type="button">LIVE EDGE GUARD: ON</button>
