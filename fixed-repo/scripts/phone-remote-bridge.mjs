@@ -14,8 +14,8 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const PORT = Number(process.argv[2] || process.env.PORT || 8787);
 const pairingToken = String(process.env.ASHIKA_BRIDGE_TOKEN || randomBytes(32).toString("hex"));
-if (Buffer.byteLength(pairingToken, "utf8") < 32 || Buffer.byteLength(pairingToken, "utf8") > 128) {
-  throw new Error("ASHIKA_BRIDGE_TOKEN must contain between 32 and 128 UTF-8 bytes.");
+if (Buffer.byteLength(pairingToken, "utf8") < 32 || Buffer.byteLength(pairingToken, "utf8") > 96) {
+  throw new Error("ASHIKA_BRIDGE_TOKEN must contain between 32 and 96 UTF-8 bytes.");
 }
 const allowedOrigins = new Set(
   String(process.env.ASHIKA_ALLOWED_ORIGINS || "").split(",").map((value) => value.trim()).filter(Boolean)
