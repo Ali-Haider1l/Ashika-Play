@@ -31,6 +31,7 @@ jobs:
           node --check scripts/phone-remote-bridge.mjs
           node scripts/validate-webos.mjs
           node scripts/test-iptv.mjs
+          node scripts/test-phone-remote-bridge.mjs
           node -e "JSON.parse(require('fs').readFileSync('webos-app/appinfo.json','utf8'))"
 
       - name: Install packaging tools
