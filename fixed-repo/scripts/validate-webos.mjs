@@ -234,6 +234,10 @@ assert.ok(html.indexOf('src="webOSTV.js"') < html.indexOf('src="app.js"'), "webO
 const css = fs.readFileSync(root + "/style.css", "utf8");
 assert.ok(!/display\s*:\s*grid/i.test(css), "avoid CSS display: grid for older LG webOS TVs");
 assert.ok(!/\binset\s*:/i.test(css), "avoid CSS inset: shorthand for older LG webOS TVs");
+const forYouCss = /\.for-you-row\s*\{([^}]+)\}/.exec(css);
+assert.ok(forYouCss, "For You shelf styles must exist");
+assert.ok(!forYouCss[1].includes("gap:"), "avoid flex gap unsupported by Chromium 68 on webOS 5");
+assert.ok(css.includes(".for-you-card {\n  margin: 0 6px 6px 0;"), "For You cards must use legacy-compatible margins");
 
 const js = fs.readFileSync(root + "/app.js", "utf8");
 assert.ok(!js.includes("\\\\n"), "found literal double-escaped \\\\n in app.js");
