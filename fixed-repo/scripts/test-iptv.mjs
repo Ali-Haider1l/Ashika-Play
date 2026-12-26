@@ -297,3 +297,9 @@ const phoneBridgeSource = fs.readFileSync("scripts/phone-remote-bridge.mjs", "ut
 assert.ok(phoneBridgeSource.includes("SpeechRecognition") && phoneBridgeSource.includes("webkitSpeechRecognition"), "phone remote should detect standard and WebKit speech recognition");
 assert.ok(phoneBridgeSource.includes("recognition.start()"), "voice search should start microphone recognition only after a user action");
 assert.ok(phoneBridgeSource.includes("send('SEARCH_CHANNEL'"), "recognized speech should use the existing TV channel-search command");
+
+// Channel search covers guide metadata as well as the display name.
+assert.equal(core.matchesChannelSearch({ name: "Bangla News", group: "News", tvgId: "bd.news.hd" }, "news"), true);
+assert.equal(core.matchesChannelSearch({ name: "Bangla News", group: "News", tvgId: "bd.news.hd" }, "bd.news"), true);
+assert.equal(core.matchesChannelSearch({ name: "Bangla News", group: "News", tvgId: "bd.news.hd" }, "sports"), false);
+assert.equal(core.matchesChannelSearch({ name: "Bangla News", group: "News", tvgId: "bd.news.hd" }, "  "), true);
