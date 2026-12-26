@@ -4122,7 +4122,7 @@
           tvSystemTimeReceivedAt = Date.now();
           tvSystemTimeOffset = isFinite(Number(response.offset)) ? Number(response.offset) : 0;
           tvSystemTimeZone = String(response.TZ || response.timezone || "");
-          if (/^Asia\\/Dhaka$/i.test(tvSystemTimeZone)) tvSystemTimeZone = "BDT";
+          if (tvSystemTimeZone === "Asia/Dhaka") tvSystemTimeZone = "BDT";
           updateTvClock();
         },
         onFailure: function () {
