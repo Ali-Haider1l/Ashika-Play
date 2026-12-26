@@ -199,4 +199,36 @@ vm.runInContext(qrCode, qrCtx, { filename: "webos-app/qr.js" });
 const qrSvg = qrCtx.AshikaQr.renderSvg("http://192.168.1.50:8787/?room=ashika", 104);
 assert.ok(qrSvg.startsWith("<svg ") && qrSvg.includes("</svg>"), "AshikaQr.renderSvg must output valid inline SVG");
 
+// Bundled playlist and EPG integrity: validate every channel record and report mapping coverage.
+const channelContext = vm.createContext({ window: {} });
+vm.runInContext(fs.readFileSync("webos-app/bdix-channels-data.js", "utf8"), channelContext, { filename: "webos-app/bdix-channels-data.js" });
+const epgContext = vm.createContext({ window: {} });
+vm.runInContext(fs.readFileSync("webos-app/bdix-epg-data.js", "utf8"), epgContext, { filename: "webos-app/bdix-epg-data.js" });
+const bundledChannels = channelContext.window.ASHIKA_BDIX_CHANNELS;
+const bundledEpg = epgContext.window.ASHIKA_BDIX_EPG;
+assert.ok(Array.isArray(bundledChannels) && bundledChannels.length > 0, "bundled channel list must not be empty");
+assert.ok(bundledEpg && typeof bundledEpg === "object", "bundled EPG map must be present");
+const seenChannelUrls = new Set();
+for (const channel of bundledChannels) {
+  assert.ok(channel && typeof channel.name === "string" && channel.name.trim(), "every channel needs a name");
+  assert.match(channel.url || "", /^https?:\\/\\//i, "every channel needs an HTTP(S) URL");
+  assert.ok(!seenChannelUrls.has(channel.url), "duplicate channel URL: " + channel.url);
+  seenChannelUrls.add(channel.url);
+}
+let mappedChannelRows = 0;
+for (const channel of bundledChannels) {
+  if (channel.tvgId && Array.isArray(bundledEpg[channel.tvgId])) mappedChannelRows++;
+}
+for (const [tvgId, programmes] of Object.entries(bundledEpg)) {
+  assert.ok(Array.isArray(programmes), "EPG programmes must be arrays for " + tvgId);
+  for (const programme of programmes) {
+    assert.ok(Array.isArray(programme) && programme.length === 3, "EPG row must be [start, stop, title]");
+    assert.ok(Number.isFinite(programme[0]) && Number.isFinite(programme[1]) && programme[1] > programme[0], "EPG times must be valid");
+    assert.ok(typeof programme[2] === "string" && programme[2].trim(), "EPG title must not be empty");
+  }
+}
+const coveragePct = bundledChannels.length ? (mappedChannelRows / bundledChannels.length * 100) : 0;
+console.log("Bundled playlist integrity: " + bundledChannels.length + " channels, " + seenChannelUrls.size + " unique URLs.");
+console.log("Bundled EPG mapping coverage: " + mappedChannelRows + "/" + bundledChannels.length + " channel rows (" + coveragePct.toFixed(1) + "%).");
+
 console.log("PASS: v2.0.0 YouTube, M3U, URL normalization, HLS variants, XMLTV EPG, SRT/VTT subtitles, semver, PIN, QR SVG, remote shortcuts passed");
