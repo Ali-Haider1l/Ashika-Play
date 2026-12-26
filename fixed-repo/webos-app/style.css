@@ -2456,6 +2456,7 @@ body.theme-gold .stats-hud { border-color: rgba(251, 191, 36, 0.6); }
 .pip-docked .ashika-watermark .wm-clock { font-size: 9px; }
 
 /* Profile-aware For You live channel shelf */
+.for-you-row[hidden] { display: none; }
 .for-you-row {
   display: -webkit-flex;
   display: flex;
