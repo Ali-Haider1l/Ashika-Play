@@ -301,18 +301,18 @@
     var now = typeof nowMs === "number" ? nowMs : Date.now();
     if (!isFinite(start) || !isFinite(stop) || stop <= start || stop > now || start >= now) return "";
     var maxDays = Math.max(0, Number(channel.catchupDays) || 0);
-    if (!/\{(?:utc|lutc|duration|start|end)\}/i.test(template)) return "";
+    if (maxDays && now - start > maxDays * 86400000) return "";
     var template = String(channel.catchupSource);
-    if (!/\\{(?:utc|lutc|duration|start|end)\\}/i.test(template)) return "";
+    if (!/\{(?:utc|lutc|duration|start|end)\}/i.test(template)) return "";
     var startSec = Math.floor(start / 1000);
+    var stopSec = Math.floor(stop / 1000);
+    var duration = Math.max(1, stopSec - startSec);
+    var source = template
       .replace(/\{utc\}/gi, String(startSec))
       .replace(/\{lutc\}/gi, String(stopSec))
       .replace(/\{duration\}/gi, String(duration))
       .replace(/\{start\}/gi, new Date(start).toISOString())
       .replace(/\{end\}/gi, new Date(stop).toISOString());
-      .replace(/\\{duration\\}/gi, String(duration))
-      .replace(/\\{start\\}/gi, new Date(start).toISOString())
-      .replace(/\\{end\\}/gi, new Date(stop).toISOString());
     if (channel.catchup === "append") return String(channel.url) + source;
     if (channel.catchup === "default" || channel.catchup === "shift" || channel.catchup === "flussonic") {
       return source.indexOf("http://") === 0 || source.indexOf("https://") === 0 ? source : String(channel.url) + source;
