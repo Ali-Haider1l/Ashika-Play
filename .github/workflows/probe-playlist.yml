@@ -25,7 +25,6 @@ jobs:
         env:
           ASHIKA_PROBE_LIMIT: ${{ inputs.limit }}
         run: node scripts/probe-playlist.mjs
-        continue-on-error: true
       - name: Upload probe report
         if: always()
         uses: actions/upload-artifact@v4
