@@ -281,6 +281,21 @@ assert.match(js, /function toggleStatsHud/);
 assert.match(js, /function openShareQrModal/);
 assert.match(js, /function captureChannelSnapshot/);
 assert.match(js, /function applyAudioProcessing/);
+for (const id of [
+  "anti-buffer-btn",
+  "live-guard-btn",
+  "audio-norm-btn",
+  "voice-boost-btn",
+  "theme-select",
+  "corner-clock-btn",
+  "ticker-toggle-btn",
+  "storage-refresh-btn",
+  "storage-clear-snaps-btn",
+  "storage-compact-btn"
+]) {
+  const bindingPattern = new RegExp('\\$\\("' + id + '"\\)\\.addEventListener', "g");
+  assert.equal((js.match(bindingPattern) || []).length, 1, id + " must have exactly one event binding");
+}
 assert.match(js, /function renderStorageInspector/);
 assert.match(js, /function compactTvStorage/);
 assert.match(js, /function handleWakeRecovery/);
