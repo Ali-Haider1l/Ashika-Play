@@ -2124,8 +2124,11 @@
         var response = JSON.parse(xhr.responseText || "{}");
         if (!response.payload) throw new Error("Backup payload is empty.");
         var raw = JSON.stringify(response.payload);
-        if (restoreFromBackupJson(raw)) {
+        restoreFromBackupJson(raw);
+        if ($("settings-status") && $("settings-status").textContent === "Full backup restored successfully.") {
           if ($("bridge-status")) $("bridge-status").textContent = "Phone backup restored to this TV successfully.";
+        } else if ($("bridge-status")) {
+          $("bridge-status").textContent = "Phone backup could not be restored. Check the Settings status message.";
         }
       } catch (e) {
         if ($("bridge-status")) $("bridge-status").textContent = "Phone backup is invalid: " + (e.message || String(e));
