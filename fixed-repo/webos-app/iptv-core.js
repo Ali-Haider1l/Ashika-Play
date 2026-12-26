@@ -307,8 +307,7 @@
     var startSec = Math.floor(start / 1000);
     var stopSec = Math.floor(stop / 1000);
     var duration = Math.max(1, stopSec - startSec);
-    var source = template
-      .replace(/\{utc\}/gi, String(startSec))
+    var source = template.replace(/\{utc\}/gi, String(startSec))
       .replace(/\{lutc\}/gi, String(stopSec))
       .replace(/\{duration\}/gi, String(duration))
       .replace(/\{start\}/gi, new Date(start).toISOString())
