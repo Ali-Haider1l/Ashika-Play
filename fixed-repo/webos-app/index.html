@@ -500,7 +500,7 @@
 
         <section class="settings-card">
           <h2>LAN Phone Remote Bridge</h2>
-          <p class="notice">Run <span class="mono">node scripts/phone-remote-bridge.mjs</span> on a computer on the same Wi-Fi, then enter its address below.</p>
+          <p class="notice">Run <span class="mono">node scripts/phone-remote-bridge.mjs</span> on a computer on the same Wi-Fi, then enter its address below. Phone sync shares your profile, favourites, playlists, history and settings through this local bridge. Use the same room code on both devices.</p>
           <div class="field-row">
             <label class="field">
               <span>Bridge URL</span>
@@ -514,6 +514,10 @@
           <div class="tool-row">
             <button id="bridge-connect-btn" class="control primary" type="button">CONNECT BRIDGE</button>
             <button id="bridge-disconnect-btn" class="control" type="button">DISCONNECT</button>
+          </div>
+          <div class="tool-row">
+            <button id="bridge-sync-to-phone-btn" class="control" type="button">SYNC TO PHONE</button>
+            <button id="bridge-sync-from-phone-btn" class="control primary" type="button">SYNC FROM PHONE</button>
           </div>
           <div class="bridge-qr-row">
             <div id="bridge-qr-box" class="bridge-qr-box" aria-label="QR code to open phone remote"></div>
