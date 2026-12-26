@@ -157,6 +157,7 @@
   var channelPrefsEnabled = true;
   var channelPrefsMap = {};
   var channelMirrorLatency = {};
+  var mirrorFailureMap = {};
   var mirrorPrecheckRunning = false;
   var adBreakMode = 0; // 0=off, 1=mute90, 2=mute120, 3=bounce120
   var adBreakEndsAt = 0;
@@ -409,12 +410,8 @@
     }
     var keys = Object.keys(channelMirrorMap);
     for (var m = 0; m < keys.length; m++) {
-      channelMirrorMap[keys[m]].sort(function (a, b) {
-        var aBad = /backup|review/i.test(a.group) ? 1 : 0;
-        var bBad = /backup|review/i.test(b.group) ? 1 : 0;
-        if (aBad !== bBad) return aBad - bBad;
-        return a.index - b.index;
-      });
+      if (core.rankMirrors) channelMirrorMap[keys[m]] = core.rankMirrors(channelMirrorMap[keys[m]], channelMirrorLatency, mirrorFailureMap);
+      else channelMirrorMap[keys[m]].sort(function (a, b) { return a.index - b.index; });
     }
   }
 
@@ -5191,17 +5188,7 @@
         mirrorPrecheckRunning = false;
         var normKeys = Object.keys(channelMirrorMap);
         for (var k = 0; k < normKeys.length; k++) {
-          channelMirrorMap[normKeys[k]].sort(function (a, b) {
-            var la = channelMirrorLatency[a.url];
-            var lb = channelMirrorLatency[b.url];
-            var aBad = (la && !la.ok) || /backup|review/i.test(a.group) ? 1 : 0;
-            var bBad = (lb && !lb.ok) || /backup|review/i.test(b.group) ? 1 : 0;
-            if (aBad !== bBad) return aBad - bBad;
-            var ma = la && la.ok ? la.ms : 9999;
-            var mb = lb && lb.ok ? lb.ms : 9999;
-            if (ma !== mb) return ma - mb;
-            return a.index - b.index;
-          });
+          if (core.rankMirrors) channelMirrorMap[normKeys[k]] = core.rankMirrors(channelMirrorMap[normKeys[k]], channelMirrorLatency, mirrorFailureMap);
         }
         if (selectedChannel >= 0 && channels[selectedChannel]) {
           activeMirrorList = getMirrorsForChannel(channels[selectedChannel]);
@@ -5221,6 +5208,7 @@
         settled = true;
         var ms = Date.now() - started;
         channelMirrorLatency[item.url] = { ok: isOk, ms: ms };
+        safeStore("ashika.mirrorLatency", channelMirrorLatency);
         if (isOk) okCount++;
         nextProbe();
       }
@@ -6923,6 +6911,8 @@
       if (chErr && chErr.url) {
         var ek = favKey(chErr);
         consecFailMap[ek] = (consecFailMap[ek] || 0) + 1;
+        mirrorFailureMap[chErr.url] = (mirrorFailureMap[chErr.url] || 0) + 1;
+        safeStore("ashika.mirrorFailures", mirrorFailureMap);
         if (consecFailMap[ek] >= 2) {
           deadChannelMap[ek] = true;
           safeStore("ashika.deadChannels", deadChannelMap);
@@ -6938,6 +6928,7 @@
     if (selectedChannel >= 0 && channels[selectedChannel]) {
       var okKey = favKey(channels[selectedChannel]);
       if (okKey) { consecFailMap[okKey] = 0; }
+      if (channels[selectedChannel].url) { mirrorFailureMap[channels[selectedChannel].url] = 0; safeStore("ashika.mirrorFailures", mirrorFailureMap); }
     }
     repaintVideoLayer(iptvWrap);
     $("iptv-status").textContent = "Playing: " + (channels[selectedChannel] ? chDisplayName(channels[selectedChannel]) : "channel");
@@ -7138,6 +7129,8 @@
   }
   channelPrefsEnabled = readStore("ashika.channelPrefsEnabled", true) !== false;
   channelPrefsMap = readStore("ashika.channelPrefs", {}) || {};
+  channelMirrorLatency = readStore("ashika.mirrorLatency", {}) || {};
+  mirrorFailureMap = readStore("ashika.mirrorFailures", {}) || {};
   var rawAlarms = readStore("ashika.alarms", []);
   alarms = Array.isArray(rawAlarms) ? rawAlarms : [];
   var savedNight = readStore("ashika.nightMode", null);
