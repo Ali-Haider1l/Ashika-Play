@@ -542,6 +542,17 @@
     return String(url || "").trim();
   }
 
+  function matchesChannelSearch(channel, query) {
+    var q = String(query || "").toLowerCase().trim();
+    if (!q) return true;
+    var ch = channel && channel.ch ? channel.ch : (channel || {});
+    var fields = [ch.name, ch.group, ch.tvgId, ch.tvgName];
+    for (var i = 0; i < fields.length; i++) {
+      if (String(fields[i] || "").toLowerCase().indexOf(q) >= 0) return true;
+    }
+    return false;
+  }
+
   function sortChannels(items, mode) {
     var list = Array.isArray(items) ? items.slice() : [];
     var sortMode = String(mode || "default");
@@ -588,6 +599,7 @@
     getEpgCoverage: getEpgCoverage,
     rankMirrors: rankMirrors,
     sortChannels: sortChannels,
+    matchesChannelSearch: matchesChannelSearch,
     formatLocalWatermarkTime: formatLocalWatermarkTime,
     parseSubtitles: parseSubtitles,
     findActiveCue: findActiveCue,
