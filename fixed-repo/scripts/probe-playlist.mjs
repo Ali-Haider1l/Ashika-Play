@@ -45,7 +45,6 @@ async function probe(channel, index) {
     const isHls = channel.url.toLowerCase().indexOf(".m3u8") >= 0;
     const cleanPrefix = prefix.charCodeAt(0) === 0xfeff ? prefix.slice(1) : prefix;
     if (isHls && !cleanPrefix.trim().startsWith("#EXTM3U")) { return { index, name: channel.name, url: channel.url, ok: false, status: response.status, reason: "Response is not an HLS manifest" }; }
-    }
     return { index, name: channel.name, url: channel.url, ok: true, status: response.status, hls: isHls };
   } catch (error) {
     return { index, name: channel.name, url: channel.url, ok: false, status: 0, reason: error && error.name === "AbortError" ? "Timeout after " + timeoutMs + "ms" : String(error && error.message || error) };
