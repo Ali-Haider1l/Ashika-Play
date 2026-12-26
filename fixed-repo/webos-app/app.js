@@ -1522,6 +1522,12 @@
     if ($("epg-mode-list")) toggleClass($("epg-mode-list"), "selected", epgViewMode === "list");
     if ($("epg-mode-timeline")) toggleClass($("epg-mode-timeline"), "selected", epgViewMode === "timeline");
 
+    var coverageEl = $("epg-coverage-summary");
+    if (coverageEl && core.getEpgCoverage) {
+      var coverage = core.getEpgCoverage(channels, epgMap);
+      coverageEl.textContent = "EPG coverage: " + coverage.matched + "/" + coverage.total + " playlist rows (" + coverage.percent.toFixed(1) + "%). " +
+        coverage.missing + " channel IDs have no guide data; " + coverage.withoutId + " channels have no tvg-id. Only verified mappings are counted.";
+    }
     var keys = Object.keys(epgMap);
     if (!keys.length) {
       var empty = document.createElement("p");
@@ -1634,6 +1640,8 @@
                   playChannel(entry.chIdx);
                 } else if (progItem.start > now) {
                   toggleReminder(entry.tvgId, entry.chName, progItem);
+                } else if (entry.chIdx >= 0 && core.buildCatchupUrl && core.buildCatchupUrl(channels[entry.chIdx], progItem.start, progItem.stop, Date.now())) {
+                  startCatchupPlayback(entry.chIdx, progItem);
                 }
               });
             })(prog, isNow);
@@ -1685,6 +1693,29 @@
           actions.appendChild(watchBtn);
         })(entryRow.chIdx);
       }
+      if (entryRow.chIdx >= 0 && core.buildCatchupUrl) {
+        var catchupChannel = channels[entryRow.chIdx];
+        var latestEnded = null;
+        for (var cp = 0; cp < entryRow.list.length; cp++) {
+          if (entryRow.list[cp] && entryRow.list[cp].stop <= now &&
+              (!latestEnded || entryRow.list[cp].stop > latestEnded.stop)) latestEnded = entryRow.list[cp];
+        }
+        if (latestEnded && core.buildCatchupUrl(catchupChannel, latestEnded.start, latestEnded.stop, now)) {
+          (function (targetIdx, show) {
+            var catchBtn = document.createElement("button");
+            catchBtn.type = "button";
+            catchBtn.className = "control";
+            catchBtn.textContent = "↶ CATCH UP";
+            catchBtn.title = "Replay " + (show.title || "the previous programme") + " using the playlist provider's catch-up support";
+            catchBtn.addEventListener("click", function () {
+              $("epg-modal").hidden = true;
+              showViewInternal("iptv");
+              startCatchupPlayback(targetIdx, show);
+            });
+            actions.appendChild(catchBtn);
+          })(entryRow.chIdx, latestEnded);
+        }
+      }
       if (entryRow.nn.next && entryRow.nn.next.start > now) {
         (function (idStr, nameStr, nextShow) {
           var isReminded = hasReminderFor(idStr, nextShow.start);
@@ -1701,6 +1732,39 @@
       row.appendChild(actions);
       grid.appendChild(row);
     }
+  }
+
+  function startCatchupPlayback(index, programme) {
+    var ch = channels[index];
+    var url = ch && programme && core.buildCatchupUrl
+      ? core.buildCatchupUrl(ch, programme.start, programme.stop, Date.now())
+      : "";
+    if (!url) {
+      $("iptv-status").textContent = "Catch-up is unavailable for this channel or programme.";
+      return;
+    }
+    function beginCatchup() {
+      startChannelPlayback(index);
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      video.src = url;
+      iptvWrap.classList.add("playing");
+      probeHlsVariants(url, false);
+      $("channel-title").textContent = chDisplayName(ch) + " · CATCH-UP";
+      $("channel-subtitle").textContent = programme.title + " · " + formatClock(programme.start) + "–" + formatClock(programme.stop);
+      $("iptv-status").textContent = "Replaying " + (programme.title || "previous programme") + "…";
+      try {
+        var p = video.play();
+        if (p && p.catch) p.catch(function () {
+          $("iptv-status").textContent = "Catch-up stream could not start. The provider may have expired this replay link.";
+        });
+      } catch (e) {
+        $("iptv-status").textContent = "Catch-up stream could not start.";
+      }
+    }
+    if (isRestrictedGroup(ch.group)) requestPin("Unlock " + (ch.group || "Channel"), beginCatchup);
+    else beginCatchup();
   }
 
   function openEpgModal() {
