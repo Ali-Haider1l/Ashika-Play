@@ -121,6 +121,7 @@ const REMOTE_HTML = `<!doctype html>
   <div class="g2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
     <button class="ok" onclick="sendText('SEARCH_CHANNEL')">🔍 Search TV</button>
     <button onclick="sendText('PLAY_URL')">▶ Send Link</button>
+    <button onclick="startVoiceSearch()">🎙 Voice Search</button>
   </div>
   <div class="g3">
     <button onclick="send('DIGIT','1')">1</button>
@@ -169,6 +170,28 @@ const REMOTE_HTML = `<!doctype html>
     const txt = (document.getElementById('tvText').value || '').trim();
     if (!txt) { document.getElementById('log').textContent = 'Enter a channel name or stream URL first.'; return; }
     send(action, undefined, txt);
+  }
+  function startVoiceSearch() {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) {
+      document.getElementById('log').textContent = 'Voice search is unavailable in this phone browser. Use the search box instead.';
+      return;
+    }
+    const recognition = new Recognition();
+    recognition.lang = navigator.language || 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.onstart = function() { document.getElementById('log').textContent = 'Listening…'; };
+    recognition.onresult = function(event) {
+      const result = event.results && event.results[0] && event.results[0][0];
+      const transcript = result && result.transcript ? result.transcript.trim() : '';
+      if (!transcript) { document.getElementById('log').textContent = 'No speech detected. Try again or type a search.'; return; }
+      document.getElementById('tvText').value = transcript;
+      send('SEARCH_CHANNEL', undefined, transcript);
+    };
+    recognition.onerror = function(event) { document.getElementById('log').textContent = 'Voice search error: ' + (event.error || 'microphone unavailable'); };
+    recognition.onend = function() { if (document.getElementById('log').textContent === 'Listening…') document.getElementById('log').textContent = 'No speech detected. Try again.'; };
+    try { recognition.start(); } catch (error) { document.getElementById('log').textContent = 'Could not start voice search. Check microphone permission.'; }
   }
   async function downloadTvBackup() {
     const room = roomEl.value.trim() || 'default';
