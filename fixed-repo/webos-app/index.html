@@ -508,15 +508,15 @@
 
         <section class="settings-card">
           <h2>LAN Phone Remote Bridge</h2>
-          <p class="notice">Run <span class="mono">node scripts/phone-remote-bridge.mjs</span> on a computer on the same Wi-Fi, then enter its address below. Phone sync shares your profile, favourites, playlists, history and settings through this local bridge. Use the same room code on both devices.</p>
+          <p class="notice">Run <span class="mono">node scripts/phone-remote-bridge.mjs</span> on a computer on the same Wi-Fi, then enter its address below. Phone sync shares your profile, favourites, playlists, history and settings through this local bridge. Use the private pairing code printed by the bridge and scan the TV QR code. Keep the code private. Only trusted devices on your LAN should be connected.</p>
           <div class="field-row">
             <label class="field">
               <span>Bridge URL</span>
               <input id="bridge-url-input" type="url" placeholder="http://192.168.1.50:8787">
             </label>
             <label class="field">
-              <span>Room Code (optional)</span>
-              <input id="bridge-code-input" type="text" maxlength="12" placeholder="ashika">
+              <span>Pairing Code (required)</span>
+              <input id="bridge-code-input" type="password" autocomplete="off" maxlength="128" placeholder="Paste code from bridge terminal">
             </label>
           </div>
           <div class="tool-row">
