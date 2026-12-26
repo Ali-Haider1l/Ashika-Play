@@ -181,6 +181,11 @@
   var statsHudOpen = false;
   var statsHudTimer = null;
   var cornerClockEnabled = false;
+  var watermarkClockEnabled = true;
+  var tvSystemTimeUtc = 0;
+  var tvSystemTimeReceivedAt = 0;
+  var tvSystemTimeOffset = 0;
+  var tvSystemTimeZone = "";
   var radarTickerEnabled = true;
   var themePreset = "crimson";
   var audioNormEnabled = false;
@@ -4069,17 +4074,69 @@
   }
 
   function updateTvClock() {
-    var d = new Date();
-    var h = d.getHours();
-    var m = d.getMinutes();
+    var d;
+    if (tvSystemTimeUtc && tvSystemTimeReceivedAt) {
+      d = new Date(tvSystemTimeUtc + (Date.now() - tvSystemTimeReceivedAt) + tvSystemTimeOffset * 60000);
+    } else {
+      d = new Date();
+    }
+    var h = tvSystemTimeUtc ? d.getUTCHours() : d.getHours();
+    var m = tvSystemTimeUtc ? d.getUTCMinutes() : d.getMinutes();
     var ampm = h >= 12 ? "PM" : "AM";
     var h12 = h % 12;
     if (h12 === 0) h12 = 12;
     var text = h12 + ":" + pad2(m) + " " + ampm;
+    var zone = tvSystemTimeZone || "";
+    var watermarkText = core.formatLocalWatermarkTime
+      ? core.formatLocalWatermarkTime({ hour: h, minute: m }, zone, false)
+      : (text + (zone ? " " + zone : ""));
     if ($("tv-clock")) $("tv-clock").textContent = text;
     if ($("fs-osd-clock")) $("fs-osd-clock").textContent = text;
     if ($("stage-clock-overlay")) $("stage-clock-overlay").textContent = text;
     if ($("screen-off-clock")) $("screen-off-clock").textContent = text;
+    var watermarkClocks = document.querySelectorAll("[data-watermark-clock]");
+    for (var i = 0; i < watermarkClocks.length; i++) {
+      watermarkClocks[i].textContent = watermarkText;
+      watermarkClocks[i].hidden = !watermarkClockEnabled;
+    }
+  }
+
+  function updateWatermarkClockUi() {
+    var btn = $("watermark-clock-btn");
+    if (btn) {
+      btn.textContent = "TIME WATERMARK: " + (watermarkClockEnabled ? "ON" : "OFF");
+      toggleClass(btn, "selected", watermarkClockEnabled);
+    }
+    updateTvClock();
+  }
+
+  function subscribeTvSystemTime() {
+    if (!window.webOS || !window.webOS.service || !window.webOS.service.request) return;
+    try {
+      window.webOS.service.request("luna://com.palm.systemservice", {
+        method: "time/getSystemTime",
+        parameters: { subscribe: true },
+        onSuccess: function (response) {
+          if (!response || response.returnValue !== true || !isFinite(Number(response.utc))) return;
+          tvSystemTimeUtc = Number(response.utc);
+          tvSystemTimeReceivedAt = Date.now();
+          tvSystemTimeOffset = isFinite(Number(response.offset)) ? Number(response.offset) : 0;
+          tvSystemTimeZone = String(response.TZ || response.timezone || "");
+          if (/^Asia\\/Dhaka$/i.test(tvSystemTimeZone)) tvSystemTimeZone = "BDT";
+          updateTvClock();
+        },
+        onFailure: function () {
+          tvSystemTimeUtc = 0;
+          tvSystemTimeReceivedAt = 0;
+          updateTvClock();
+        },
+        subscribe: true,
+        resubscribe: true
+      });
+    } catch (e) {
+      tvSystemTimeUtc = 0;
+      tvSystemTimeReceivedAt = 0;
+    }
   }
 
   function showZapBanner(index, ch) {
@@ -6181,6 +6238,7 @@
     safeStore("ashika.themePreset", themePreset);
     applyThemePreset();
   });
+  if ($("watermark-clock-btn")) $("watermark-clock-btn").addEventListener("click", function () { watermarkClockEnabled = !watermarkClockEnabled; safeStore("ashika.watermarkClock", watermarkClockEnabled); updateWatermarkClockUi(); });
   if ($("corner-clock-btn")) $("corner-clock-btn").addEventListener("click", function () {
     cornerClockEnabled = !cornerClockEnabled;
     safeStore("ashika.cornerClock", cornerClockEnabled);
@@ -7055,6 +7113,7 @@
   audioNormEnabled = !!readStore("ashika.audioNorm", false);
   voiceBoostEnabled = !!readStore("ashika.voiceBoost", false);
   cornerClockEnabled = !!readStore("ashika.cornerClock", false);
+  watermarkClockEnabled = readStore("ashika.watermarkClock", true) !== false;
   radarTickerEnabled = readStore("ashika.radarTicker", true) !== false;
   themePreset = readStore("ashika.themePreset", "crimson");
   if (themePreset !== "crimson" && themePreset !== "oled" && themePreset !== "emerald" && themePreset !== "gold") {
@@ -7119,8 +7178,9 @@
     populateChannelCustomizerSelect();
     updateCustomizerButtons();
     loadInitialEpisodes();
-    updateTvClock();
-    setInterval(updateTvClock, 30000);
+    updateWatermarkClockUi();
+    subscribeTvSystemTime();
+    setInterval(updateTvClock, 10000);
     setInterval(function () {
       checkDueReminders();
       checkAlarms();
