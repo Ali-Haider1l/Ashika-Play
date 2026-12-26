@@ -236,7 +236,7 @@ const catchupPlaylist = core.parseM3U([
   "#EXTM3U",
   '#EXTINF:-1 tvg-id="news1" catchup="append" catchup-days="3" catchup-source="?utc={utc}&lutc={lutc}&duration={duration}",News Catchup',
   "https://iptv.example/live/news/index.m3u8"
-].join("\\n"));
+].join("\n"));
 assert.equal(catchupPlaylist[0].catchup, "append");
 assert.equal(catchupPlaylist[0].catchupDays, 3);
 assert.equal(
