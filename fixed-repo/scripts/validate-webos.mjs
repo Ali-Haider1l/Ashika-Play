@@ -281,7 +281,7 @@ assert.match(js, /function toggleStatsHud/);
 assert.match(js, /function openShareQrModal/);
 assert.match(js, /function captureChannelSnapshot/);
 assert.match(js, /function applyAudioProcessing/);
-assert.match(js, /Native audio only \(cross-origin stream\)/, "cross-origin streams must bypass Web Audio processing");
+assert.ok(js.includes("Native audio only (cross-origin stream)"), "cross-origin streams must bypass Web Audio processing");
 assert.match(js, /mediaOrigin\.host !== window\.location\.host/, "audio processing must be same-origin only");
 for (const id of [
   "anti-buffer-btn",
