@@ -6185,51 +6185,7 @@
     if ($("enhancements-status")) $("enhancements-status").textContent = "Cleared saved channel snapshots.";
   });
   if ($("storage-compact-btn")) $("storage-compact-btn").addEventListener("click", compactTvStorage);
-  if ($("anti-buffer-btn")) $("anti-buffer-btn").addEventListener("click", function () {
-    antiBufferEnabled = !antiBufferEnabled;
-    safeStore("ashika.antiBuffer", antiBufferEnabled);
-    updateEnhancementButtons();
-  });
-  if ($("live-guard-btn")) $("live-guard-btn").addEventListener("click", function () {
-    liveGuardEnabled = !liveGuardEnabled;
-    safeStore("ashika.liveGuard", liveGuardEnabled);
-    updateEnhancementButtons();
-  });
-  if ($("audio-norm-btn")) $("audio-norm-btn").addEventListener("click", function () {
-    audioNormEnabled = !audioNormEnabled;
-    safeStore("ashika.audioNorm", audioNormEnabled);
-    applyAudioProcessing();
-  });
-  if ($("voice-boost-btn")) $("voice-boost-btn").addEventListener("click", function () {
-    voiceBoostEnabled = !voiceBoostEnabled;
-    safeStore("ashika.voiceBoost", voiceBoostEnabled);
-    applyAudioProcessing();
-  });
-  if ($("theme-select")) $("theme-select").addEventListener("change", function () {
-    themePreset = this.value || "crimson";
-    safeStore("ashika.themePreset", themePreset);
-    applyThemePreset();
-  });
-  if ($("corner-clock-btn")) $("corner-clock-btn").addEventListener("click", function () {
-    cornerClockEnabled = !cornerClockEnabled;
-    safeStore("ashika.cornerClock", cornerClockEnabled);
-    applyStageClockUi();
-    updateEnhancementButtons();
-  });
-  if ($("ticker-toggle-btn")) $("ticker-toggle-btn").addEventListener("click", function () {
-    radarTickerEnabled = !radarTickerEnabled;
-    safeStore("ashika.radarTicker", radarTickerEnabled);
-    renderRadarTicker();
-    updateEnhancementButtons();
-  });
-  if ($("storage-refresh-btn")) $("storage-refresh-btn").addEventListener("click", renderStorageInspector);
-  if ($("storage-clear-snaps-btn")) $("storage-clear-snaps-btn").addEventListener("click", function () {
-    channelSnaps = {};
-    safeStore("ashika.channelSnaps", {});
-    renderStorageInspector();
-    if ($("enhancements-status")) $("enhancements-status").textContent = "Cleared saved channel snapshots.";
-  });
-  if ($("storage-compact-btn")) $("storage-compact-btn").addEventListener("click", compactTvStorage);
+
   $("export-m3u").addEventListener("click", function () {
     channelPage = 0;
     switchPlaylist(buildBdixChannels().length ? "bdix-iptv" : "builtin");
