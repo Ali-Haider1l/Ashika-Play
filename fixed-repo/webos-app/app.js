@@ -3015,6 +3015,9 @@
       $("voice-boost-btn").textContent = "VOICE BOOST: " + (voiceBoostEnabled ? "ON" : "OFF");
       toggleClass($("voice-boost-btn"), "selected", voiceBoostEnabled);
     }
+    if ($("audio-profile-select")) {
+      $("audio-profile-select").value = audioNormEnabled && voiceBoostEnabled ? "balanced" : (audioNormEnabled ? "normalize" : (voiceBoostEnabled ? "dialogue" : "native"));
+    }
     if ($("corner-clock-btn")) {
       $("corner-clock-btn").textContent = "STAGE CLOCK: " + (cornerClockEnabled ? "ON" : "OFF");
       toggleClass($("corner-clock-btn"), "selected", cornerClockEnabled);
@@ -4369,6 +4372,54 @@
     return items;
   }
 
+  function renderForYouRow() {
+    var host = $("for-you-row");
+    if (!host) return;
+    host.innerHTML = "";
+    if (!channels.length) { host.hidden = true; return; }
+    var picks = [];
+    var seen = {};
+    function addIndex(index) {
+      var ch = channels[index];
+      if (!ch || !ch.url || seen[ch.url]) return;
+      if (activeProfile === "kids" && isRestrictedGroup(ch.group)) return;
+      seen[ch.url] = true;
+      picks.push(index);
+    }
+    for (var r = 0; r < recentChannelUrls.length && picks.length < 4; r++) {
+      var recentKey = recentChannelUrls[r];
+      for (var i = 0; i < channels.length; i++) {
+        var urlKey = core.stripQuery ? core.stripQuery(channels[i].url) : channels[i].url;
+        if (urlKey === recentKey) { addIndex(i); break; }
+      }
+    }
+    for (var f = 0; f < channels.length && picks.length < 7; f++) {
+      if (isFav(channels[f])) addIndex(f);
+    }
+    if (!picks.length) { host.hidden = true; return; }
+    var title = document.createElement("span");
+    title.className = "for-you-title";
+    title.textContent = "FOR YOU · " + String(activeProfile || "HOME").toUpperCase();
+    host.appendChild(title);
+    for (var p = 0; p < picks.length; p++) {
+      (function (index) {
+        var ch = channels[index];
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "for-you-card";
+        var name = document.createElement("strong");
+        name.textContent = chDisplayName(ch);
+        var meta = document.createElement("span");
+        meta.textContent = isFav(ch) ? "★ FAVOURITE" : "◷ RECENT";
+        btn.appendChild(name);
+        btn.appendChild(meta);
+        btn.addEventListener("click", function () { playChannel(index); });
+        host.appendChild(btn);
+      })(picks[p]);
+    }
+    host.hidden = false;
+  }
+
   function renderChannels() {
     var list = $("channel-list");
     var pager = $("channel-pager");
@@ -4469,6 +4520,7 @@
       empty.textContent = channels.length ? "No channels match this filter." : "Import an M3U playlist to start watching.";
       list.appendChild(empty);
     }
+    renderForYouRow();
   }
 
   function filterHlsChannels(parsed) {
@@ -6342,6 +6394,15 @@
     voiceBoostEnabled = !voiceBoostEnabled;
     safeStore("ashika.voiceBoost", voiceBoostEnabled);
     applyAudioProcessing();
+  });
+  if ($("audio-profile-select")) $("audio-profile-select").addEventListener("change", function () {
+    var preset = this.value || "native";
+    audioNormEnabled = preset === "normalize" || preset === "balanced";
+    voiceBoostEnabled = preset === "dialogue" || preset === "balanced";
+    safeStore("ashika.audioNorm", audioNormEnabled);
+    safeStore("ashika.voiceBoost", voiceBoostEnabled);
+    applyAudioProcessing();
+    updateEnhancementButtons();
   });
   if ($("theme-select")) $("theme-select").addEventListener("change", function () {
     themePreset = this.value || "crimson";
