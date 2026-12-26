@@ -1,0 +1,37 @@
+name: Serverless 24/7 EPG & Channel Sync
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-epg:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Sync M3U channels and XMLTV EPG feeds
+        working-directory: fixed-repo
+        run: node scripts/sync-epg.mjs
+
+      - name: Commit updated compact EPG & channel feeds
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add fixed-repo/epg-compact.json fixed-repo/channels-compact.json fixed-repo/webos-app/bdix-epg-data.js fixed-repo/webos-app/bdix-channels-data.js
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: sync 24h EPG and channel feeds [skip ci]"
+            git push
+          else
+            echo "No EPG or channel changes to commit."
+          fi
