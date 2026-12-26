@@ -73,6 +73,7 @@
 
   // v1.6.0 state
   var channelPage = 0;
+  var channelSortMode = "default";
   var lastChannelIndex = -1;
   var zapTimer = null;
   var hideDeadChannels = false;
@@ -157,6 +158,7 @@
   var channelPrefsEnabled = true;
   var channelPrefsMap = {};
   var channelMirrorLatency = {};
+  var mirrorFailureMap = {};
   var mirrorPrecheckRunning = false;
   var adBreakMode = 0; // 0=off, 1=mute90, 2=mute120, 3=bounce120
   var adBreakEndsAt = 0;
@@ -181,6 +183,11 @@
   var statsHudOpen = false;
   var statsHudTimer = null;
   var cornerClockEnabled = false;
+  var watermarkClockEnabled = true;
+  var tvSystemTimeUtc = 0;
+  var tvSystemTimeReceivedAt = 0;
+  var tvSystemTimeOffset = 0;
+  var tvSystemTimeZone = "";
   var radarTickerEnabled = true;
   var themePreset = "crimson";
   var audioNormEnabled = false;
@@ -404,12 +411,8 @@
     }
     var keys = Object.keys(channelMirrorMap);
     for (var m = 0; m < keys.length; m++) {
-      channelMirrorMap[keys[m]].sort(function (a, b) {
-        var aBad = /backup|review/i.test(a.group) ? 1 : 0;
-        var bBad = /backup|review/i.test(b.group) ? 1 : 0;
-        if (aBad !== bBad) return aBad - bBad;
-        return a.index - b.index;
-      });
+      if (core.rankMirrors) channelMirrorMap[keys[m]] = core.rankMirrors(channelMirrorMap[keys[m]], channelMirrorLatency, mirrorFailureMap);
+      else channelMirrorMap[keys[m]].sort(function (a, b) { return a.index - b.index; });
     }
   }
 
@@ -1517,6 +1520,12 @@
     if ($("epg-mode-list")) toggleClass($("epg-mode-list"), "selected", epgViewMode === "list");
     if ($("epg-mode-timeline")) toggleClass($("epg-mode-timeline"), "selected", epgViewMode === "timeline");
 
+    var coverageEl = $("epg-coverage-summary");
+    if (coverageEl && core.getEpgCoverage) {
+      var coverage = core.getEpgCoverage(channels, epgMap);
+      coverageEl.textContent = "EPG coverage: " + coverage.matched + "/" + coverage.total + " playlist rows (" + coverage.percent.toFixed(1) + "%). " +
+        coverage.missing + " channel IDs have no guide data; " + coverage.withoutId + " channels have no tvg-id. Only verified mappings are counted.";
+    }
     var keys = Object.keys(epgMap);
     if (!keys.length) {
       var empty = document.createElement("p");
@@ -1629,6 +1638,8 @@
                   playChannel(entry.chIdx);
                 } else if (progItem.start > now) {
                   toggleReminder(entry.tvgId, entry.chName, progItem);
+                } else if (entry.chIdx >= 0 && core.buildCatchupUrl && core.buildCatchupUrl(channels[entry.chIdx], progItem.start, progItem.stop, Date.now())) {
+                  startCatchupPlayback(entry.chIdx, progItem);
                 }
               });
             })(prog, isNow);
@@ -1680,6 +1691,29 @@
           actions.appendChild(watchBtn);
         })(entryRow.chIdx);
       }
+      if (entryRow.chIdx >= 0 && core.buildCatchupUrl) {
+        var catchupChannel = channels[entryRow.chIdx];
+        var latestEnded = null;
+        for (var cp = 0; cp < entryRow.list.length; cp++) {
+          if (entryRow.list[cp] && entryRow.list[cp].stop <= now &&
+              (!latestEnded || entryRow.list[cp].stop > latestEnded.stop)) latestEnded = entryRow.list[cp];
+        }
+        if (latestEnded && core.buildCatchupUrl(catchupChannel, latestEnded.start, latestEnded.stop, now)) {
+          (function (targetIdx, show) {
+            var catchBtn = document.createElement("button");
+            catchBtn.type = "button";
+            catchBtn.className = "control";
+            catchBtn.textContent = "↶ CATCH UP";
+            catchBtn.title = "Replay " + (show.title || "the previous programme") + " using the playlist provider's catch-up support";
+            catchBtn.addEventListener("click", function () {
+              $("epg-modal").hidden = true;
+              showViewInternal("iptv");
+              startCatchupPlayback(targetIdx, show);
+            });
+            actions.appendChild(catchBtn);
+          })(entryRow.chIdx, latestEnded);
+        }
+      }
       if (entryRow.nn.next && entryRow.nn.next.start > now) {
         (function (idStr, nameStr, nextShow) {
           var isReminded = hasReminderFor(idStr, nextShow.start);
@@ -1696,6 +1730,39 @@
       row.appendChild(actions);
       grid.appendChild(row);
     }
+  }
+
+  function startCatchupPlayback(index, programme) {
+    var ch = channels[index];
+    var url = ch && programme && core.buildCatchupUrl
+      ? core.buildCatchupUrl(ch, programme.start, programme.stop, Date.now())
+      : "";
+    if (!url) {
+      $("iptv-status").textContent = "Catch-up is unavailable for this channel or programme.";
+      return;
+    }
+    function beginCatchup() {
+      startChannelPlayback(index);
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      video.src = url;
+      iptvWrap.classList.add("playing");
+      probeHlsVariants(url, false);
+      $("channel-title").textContent = chDisplayName(ch) + " · CATCH-UP";
+      $("channel-subtitle").textContent = programme.title + " · " + formatClock(programme.start) + "–" + formatClock(programme.stop);
+      $("iptv-status").textContent = "Replaying " + (programme.title || "previous programme") + "…";
+      try {
+        var p = video.play();
+        if (p && p.catch) p.catch(function () {
+          $("iptv-status").textContent = "Catch-up stream could not start. The provider may have expired this replay link.";
+        });
+      } catch (e) {
+        $("iptv-status").textContent = "Catch-up stream could not start.";
+      }
+    }
+    if (isRestrictedGroup(ch.group)) requestPin("Unlock " + (ch.group || "Channel"), beginCatchup);
+    else beginCatchup();
   }
 
   function openEpgModal() {
@@ -2007,6 +2074,70 @@
         ? ("Phone URL: " + target + " — Supports Search, D-Pad & Send M3U/YouTube Link.")
         : ("Preview QR (" + target + ") — Enter your Bridge URL above and click Connect.");
     }
+  }
+
+  function bridgeStateEndpoint() {
+    var clean = $("bridge-url-input") ? String($("bridge-url-input").value || "").trim().replace(/\/+$/, "") : "";
+    if (!/^https?:\/\//i.test(clean)) {
+      if ($("bridge-status")) $("bridge-status").textContent = "Enter a valid bridge URL (e.g. http://192.168.1.50:8787).";
+      return "";
+    }
+    var room = $("bridge-code-input") ? String($("bridge-code-input").value || "").trim() : "";
+    return clean + "/state?room=" + encodeURIComponent(room || "default");
+  }
+
+  function syncBackupToPhone() {
+    var endpoint = bridgeStateEndpoint();
+    if (!endpoint) {
+      if ($("bridge-status")) $("bridge-status").textContent = "Enter and connect a valid LAN Bridge URL first.";
+      return;
+    }
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", endpoint, true);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.timeout = 12000;
+    xhr.onload = function () {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        if ($("bridge-status")) $("bridge-status").textContent = "TV backup synced to phone bridge. Open the phone remote and choose TV BACKUP.";
+      } else if ($("bridge-status")) $("bridge-status").textContent = "Phone sync failed (HTTP " + xhr.status + ").";
+    };
+    xhr.onerror = function () { if ($("bridge-status")) $("bridge-status").textContent = "Phone sync failed: bridge is unreachable."; };
+    xhr.ontimeout = xhr.onerror;
+    try { xhr.send(JSON.stringify(buildFullBackupPayload())); }
+    catch (e) { if ($("bridge-status")) $("bridge-status").textContent = "Could not prepare TV backup."; }
+  }
+
+  function syncBackupFromPhone() {
+    var endpoint = bridgeStateEndpoint();
+    if (!endpoint) {
+      if ($("bridge-status")) $("bridge-status").textContent = "Enter and connect a valid LAN Bridge URL first.";
+      return;
+    }
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", endpoint, true);
+    xhr.timeout = 12000;
+    xhr.onload = function () {
+      if (xhr.status < 200 || xhr.status >= 300) {
+        if ($("bridge-status")) $("bridge-status").textContent = "No phone backup found. Upload a JSON backup from the phone remote first.";
+        return;
+      }
+      try {
+        var response = JSON.parse(xhr.responseText || "{}");
+        if (!response.payload) throw new Error("Backup payload is empty.");
+        var raw = JSON.stringify(response.payload);
+        restoreFromBackupJson(raw);
+        if ($("settings-status") && $("settings-status").textContent === "Full backup restored successfully.") {
+          if ($("bridge-status")) $("bridge-status").textContent = "Phone backup restored to this TV successfully.";
+        } else if ($("bridge-status")) {
+          $("bridge-status").textContent = "Phone backup could not be restored. Check the Settings status message.";
+        }
+      } catch (e) {
+        if ($("bridge-status")) $("bridge-status").textContent = "Phone backup is invalid: " + (e.message || String(e));
+      }
+    };
+    xhr.onerror = function () { if ($("bridge-status")) $("bridge-status").textContent = "Could not reach the phone bridge."; };
+    xhr.ontimeout = xhr.onerror;
+    try { xhr.send(); } catch (e) { if ($("bridge-status")) $("bridge-status").textContent = "Could not request phone backup."; }
   }
 
   // ---- LAN Phone Remote Bridge (SSE) ----
@@ -2750,6 +2881,17 @@
   }
 
   function ensureAudioNormalizer() {
+    var mediaUrl = video.currentSrc || video.src || "";
+    if (!mediaUrl) {
+      audioNormStatus = "Play a channel before enabling audio effects";
+      return false;
+    }
+    var mediaOrigin = document.createElement("a");
+    mediaOrigin.href = mediaUrl;
+    if (mediaOrigin.protocol !== window.location.protocol || mediaOrigin.host !== window.location.host) {
+      audioNormStatus = "Native audio only (cross-origin stream)";
+      return false;
+    }
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) {
       audioNormStatus = "Unavailable";
@@ -2796,7 +2938,12 @@
       return;
     }
     if (!ensureAudioNormalizer()) {
+      audioNormEnabled = false;
+      voiceBoostEnabled = false;
+      safeStore("ashika.audioNorm", false);
+      safeStore("ashika.voiceBoost", false);
       updateEnhancementButtons();
+      if ($("enhancements-status")) $("enhancements-status").textContent = audioNormStatus + ". Audio playback remains on the TV's native audio path.";
       return;
     }
     if (audioCompRef) {
@@ -2874,6 +3021,9 @@
     if ($("voice-boost-btn")) {
       $("voice-boost-btn").textContent = "VOICE BOOST: " + (voiceBoostEnabled ? "ON" : "OFF");
       toggleClass($("voice-boost-btn"), "selected", voiceBoostEnabled);
+    }
+    if ($("audio-profile-select")) {
+      $("audio-profile-select").value = audioNormEnabled && voiceBoostEnabled ? "balanced" : (audioNormEnabled ? "normalize" : (voiceBoostEnabled ? "dialogue" : "native"));
     }
     if ($("corner-clock-btn")) {
       $("corner-clock-btn").textContent = "STAGE CLOCK: " + (cornerClockEnabled ? "ON" : "OFF");
@@ -4053,17 +4203,69 @@
   }
 
   function updateTvClock() {
-    var d = new Date();
-    var h = d.getHours();
-    var m = d.getMinutes();
+    var d;
+    if (tvSystemTimeUtc && tvSystemTimeReceivedAt) {
+      d = new Date(tvSystemTimeUtc + (Date.now() - tvSystemTimeReceivedAt) + tvSystemTimeOffset * 60000);
+    } else {
+      d = new Date();
+    }
+    var h = tvSystemTimeUtc ? d.getUTCHours() : d.getHours();
+    var m = tvSystemTimeUtc ? d.getUTCMinutes() : d.getMinutes();
     var ampm = h >= 12 ? "PM" : "AM";
     var h12 = h % 12;
     if (h12 === 0) h12 = 12;
     var text = h12 + ":" + pad2(m) + " " + ampm;
+    var zone = tvSystemTimeZone || "";
+    var watermarkText = core.formatLocalWatermarkTime
+      ? core.formatLocalWatermarkTime({ hour: h, minute: m }, zone, false)
+      : (text + (zone ? " " + zone : ""));
     if ($("tv-clock")) $("tv-clock").textContent = text;
     if ($("fs-osd-clock")) $("fs-osd-clock").textContent = text;
     if ($("stage-clock-overlay")) $("stage-clock-overlay").textContent = text;
     if ($("screen-off-clock")) $("screen-off-clock").textContent = text;
+    var watermarkClocks = document.querySelectorAll("[data-watermark-clock]");
+    for (var i = 0; i < watermarkClocks.length; i++) {
+      watermarkClocks[i].textContent = watermarkText;
+      watermarkClocks[i].hidden = !watermarkClockEnabled;
+    }
+  }
+
+  function updateWatermarkClockUi() {
+    var btn = $("watermark-clock-btn");
+    if (btn) {
+      btn.textContent = "TIME WATERMARK: " + (watermarkClockEnabled ? "ON" : "OFF");
+      toggleClass(btn, "selected", watermarkClockEnabled);
+    }
+    updateTvClock();
+  }
+
+  function subscribeTvSystemTime() {
+    if (!window.webOS || !window.webOS.service || !window.webOS.service.request) return;
+    try {
+      window.webOS.service.request("luna://com.palm.systemservice", {
+        method: "time/getSystemTime",
+        parameters: { subscribe: true },
+        onSuccess: function (response) {
+          if (!response || response.returnValue !== true || !isFinite(Number(response.utc))) return;
+          tvSystemTimeUtc = Number(response.utc);
+          tvSystemTimeReceivedAt = Date.now();
+          tvSystemTimeOffset = isFinite(Number(response.offset)) ? Number(response.offset) : 0;
+          tvSystemTimeZone = String(response.TZ || response.timezone || "");
+          if (tvSystemTimeZone === "Asia/Dhaka") tvSystemTimeZone = "BDT";
+          updateTvClock();
+        },
+        onFailure: function () {
+          tvSystemTimeUtc = 0;
+          tvSystemTimeReceivedAt = 0;
+          updateTvClock();
+        },
+        subscribe: true,
+        resubscribe: true
+      });
+    } catch (e) {
+      tvSystemTimeUtc = 0;
+      tvSystemTimeReceivedAt = 0;
+    }
   }
 
   function showZapBanner(index, ch) {
@@ -4136,13 +4338,13 @@
           var rKey = favKey(rc);
           if (rKey === key) {
             if (!showHiddenMode && hiddenChannels[rKey]) break;
-            if (search && chDisplayName(rc).toLowerCase().indexOf(search) === -1) break;
+            if (search && !(core.matchesChannelSearch(rc, search) || chDisplayName(rc).toLowerCase().indexOf(search) >= 0)) break;
             items.push({ index: j, ch: rc, isDead: !!deadChannelMap[rKey] });
             break;
           }
         }
       }
-      return items;
+      return core.sortChannels ? core.sortChannels(items, channelSortMode) : items;
     }
     for (var i = 0; i < channels.length; i++) {
       var ch = channels[i];
@@ -4161,7 +4363,7 @@
       } else if (group && ch.group !== group) {
         continue;
       }
-      if (search && chDisplayName(ch).toLowerCase().indexOf(search) === -1) continue;
+      if (search && !(core.matchesChannelSearch(ch, search) || chDisplayName(ch).toLowerCase().indexOf(search) >= 0)) continue;
       var isDead = !!deadChannelMap[k];
       if (hideDeadChannels && isDead) continue;
       items.push({ index: i, ch: ch, isDead: isDead });
@@ -4174,7 +4376,55 @@
         return a.index - b.index;
       });
     }
-    return items;
+    return core.sortChannels ? core.sortChannels(items, channelSortMode) : items;
+  }
+
+  function renderForYouRow() {
+    var host = $("for-you-row");
+    if (!host) return;
+    host.innerHTML = "";
+    if (!channels.length) { host.hidden = true; return; }
+    var picks = [];
+    var seen = {};
+    function addIndex(index) {
+      var ch = channels[index];
+      if (!ch || !ch.url || seen[ch.url]) return;
+      if (activeProfile === "kids" && isRestrictedGroup(ch.group)) return;
+      seen[ch.url] = true;
+      picks.push(index);
+    }
+    for (var r = 0; r < recentChannelUrls.length && picks.length < 4; r++) {
+      var recentKey = recentChannelUrls[r];
+      for (var i = 0; i < channels.length; i++) {
+        var urlKey = core.stripQuery ? core.stripQuery(channels[i].url) : channels[i].url;
+        if (urlKey === recentKey) { addIndex(i); break; }
+      }
+    }
+    for (var f = 0; f < channels.length && picks.length < 7; f++) {
+      if (isFav(channels[f])) addIndex(f);
+    }
+    if (!picks.length) { host.hidden = true; return; }
+    var title = document.createElement("span");
+    title.className = "for-you-title";
+    title.textContent = "FOR YOU · " + String(activeProfile || "HOME").toUpperCase();
+    host.appendChild(title);
+    for (var p = 0; p < picks.length; p++) {
+      (function (index) {
+        var ch = channels[index];
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "for-you-card";
+        var name = document.createElement("strong");
+        name.textContent = chDisplayName(ch);
+        var meta = document.createElement("span");
+        meta.textContent = isFav(ch) ? "★ FAVOURITE" : "◷ RECENT";
+        btn.appendChild(name);
+        btn.appendChild(meta);
+        btn.addEventListener("click", function () { playChannel(index); });
+        host.appendChild(btn);
+      })(picks[p]);
+    }
+    host.hidden = false;
   }
 
   function renderChannels() {
@@ -4277,6 +4527,7 @@
       empty.textContent = channels.length ? "No channels match this filter." : "Import an M3U playlist to start watching.";
       list.appendChild(empty);
     }
+    renderForYouRow();
   }
 
   function filterHlsChannels(parsed) {
@@ -5054,17 +5305,7 @@
         mirrorPrecheckRunning = false;
         var normKeys = Object.keys(channelMirrorMap);
         for (var k = 0; k < normKeys.length; k++) {
-          channelMirrorMap[normKeys[k]].sort(function (a, b) {
-            var la = channelMirrorLatency[a.url];
-            var lb = channelMirrorLatency[b.url];
-            var aBad = (la && !la.ok) || /backup|review/i.test(a.group) ? 1 : 0;
-            var bBad = (lb && !lb.ok) || /backup|review/i.test(b.group) ? 1 : 0;
-            if (aBad !== bBad) return aBad - bBad;
-            var ma = la && la.ok ? la.ms : 9999;
-            var mb = lb && lb.ok ? lb.ms : 9999;
-            if (ma !== mb) return ma - mb;
-            return a.index - b.index;
-          });
+          if (core.rankMirrors) channelMirrorMap[normKeys[k]] = core.rankMirrors(channelMirrorMap[normKeys[k]], channelMirrorLatency, mirrorFailureMap);
         }
         if (selectedChannel >= 0 && channels[selectedChannel]) {
           activeMirrorList = getMirrorsForChannel(channels[selectedChannel]);
@@ -5084,6 +5325,7 @@
         settled = true;
         var ms = Date.now() - started;
         channelMirrorLatency[item.url] = { ok: isOk, ms: ms };
+        safeStore("ashika.mirrorLatency", channelMirrorLatency);
         if (isOk) okCount++;
         nextProbe();
       }
@@ -5972,6 +6214,13 @@
   $("search").addEventListener("input", function () { renderEpisodes(this.value); });
   $("channel-search").addEventListener("input", function () { channelPage = 0; renderChannels(); });
   $("group-filter").addEventListener("change", function () { channelPage = 0; renderChannels(); });
+  if ($("channel-sort")) $("channel-sort").addEventListener("change", function () {
+    var allowed = ["default", "name-asc", "name-desc", "group-asc", "group-desc"];
+    channelSortMode = allowed.indexOf(this.value) >= 0 ? this.value : "default";
+    safeStore("ashika.channelSort", channelSortMode);
+    channelPage = 0;
+    renderChannels();
+  });
   $("playlist-select").addEventListener("change", function () { channelPage = 0; switchPlaylist(this.value); });
   $("delete-playlist").addEventListener("click", function () {
     if (activePlaylistId === "builtin" || activePlaylistId === "bdix-iptv") return;
@@ -6160,56 +6409,21 @@
     safeStore("ashika.voiceBoost", voiceBoostEnabled);
     applyAudioProcessing();
   });
-  if ($("theme-select")) $("theme-select").addEventListener("change", function () {
-    themePreset = this.value || "crimson";
-    safeStore("ashika.themePreset", themePreset);
-    applyThemePreset();
-  });
-  if ($("corner-clock-btn")) $("corner-clock-btn").addEventListener("click", function () {
-    cornerClockEnabled = !cornerClockEnabled;
-    safeStore("ashika.cornerClock", cornerClockEnabled);
-    applyStageClockUi();
-    updateEnhancementButtons();
-  });
-  if ($("ticker-toggle-btn")) $("ticker-toggle-btn").addEventListener("click", function () {
-    radarTickerEnabled = !radarTickerEnabled;
-    safeStore("ashika.radarTicker", radarTickerEnabled);
-    renderRadarTicker();
-    updateEnhancementButtons();
-  });
-  if ($("storage-refresh-btn")) $("storage-refresh-btn").addEventListener("click", renderStorageInspector);
-  if ($("storage-clear-snaps-btn")) $("storage-clear-snaps-btn").addEventListener("click", function () {
-    channelSnaps = {};
-    safeStore("ashika.channelSnaps", {});
-    renderStorageInspector();
-    if ($("enhancements-status")) $("enhancements-status").textContent = "Cleared saved channel snapshots.";
-  });
-  if ($("storage-compact-btn")) $("storage-compact-btn").addEventListener("click", compactTvStorage);
-  if ($("anti-buffer-btn")) $("anti-buffer-btn").addEventListener("click", function () {
-    antiBufferEnabled = !antiBufferEnabled;
-    safeStore("ashika.antiBuffer", antiBufferEnabled);
-    updateEnhancementButtons();
-  });
-  if ($("live-guard-btn")) $("live-guard-btn").addEventListener("click", function () {
-    liveGuardEnabled = !liveGuardEnabled;
-    safeStore("ashika.liveGuard", liveGuardEnabled);
-    updateEnhancementButtons();
-  });
-  if ($("audio-norm-btn")) $("audio-norm-btn").addEventListener("click", function () {
-    audioNormEnabled = !audioNormEnabled;
+  if ($("audio-profile-select")) $("audio-profile-select").addEventListener("change", function () {
+    var preset = this.value || "native";
+    audioNormEnabled = preset === "normalize" || preset === "balanced";
+    voiceBoostEnabled = preset === "dialogue" || preset === "balanced";
     safeStore("ashika.audioNorm", audioNormEnabled);
-    applyAudioProcessing();
-  });
-  if ($("voice-boost-btn")) $("voice-boost-btn").addEventListener("click", function () {
-    voiceBoostEnabled = !voiceBoostEnabled;
     safeStore("ashika.voiceBoost", voiceBoostEnabled);
     applyAudioProcessing();
+    updateEnhancementButtons();
   });
   if ($("theme-select")) $("theme-select").addEventListener("change", function () {
     themePreset = this.value || "crimson";
     safeStore("ashika.themePreset", themePreset);
     applyThemePreset();
   });
+  if ($("watermark-clock-btn")) $("watermark-clock-btn").addEventListener("click", function () { watermarkClockEnabled = !watermarkClockEnabled; safeStore("ashika.watermarkClock", watermarkClockEnabled); updateWatermarkClockUi(); });
   if ($("corner-clock-btn")) $("corner-clock-btn").addEventListener("click", function () {
     cornerClockEnabled = !cornerClockEnabled;
     safeStore("ashika.cornerClock", cornerClockEnabled);
@@ -6230,6 +6444,7 @@
     if ($("enhancements-status")) $("enhancements-status").textContent = "Cleared saved channel snapshots.";
   });
   if ($("storage-compact-btn")) $("storage-compact-btn").addEventListener("click", compactTvStorage);
+
   $("export-m3u").addEventListener("click", function () {
     channelPage = 0;
     switchPlaylist(buildBdixChannels().length ? "bdix-iptv" : "builtin");
@@ -6342,6 +6557,8 @@
     connectBridge($("bridge-url-input").value, $("bridge-code-input").value);
   });
   $("bridge-disconnect-btn").addEventListener("click", disconnectBridge);
+  if ($("bridge-sync-to-phone-btn")) $("bridge-sync-to-phone-btn").addEventListener("click", syncBackupToPhone);
+  if ($("bridge-sync-from-phone-btn")) $("bridge-sync-from-phone-btn").addEventListener("click", syncBackupFromPhone);
   if ($("bridge-url-input")) $("bridge-url-input").addEventListener("input", renderBridgeQr);
   if ($("bridge-code-input")) $("bridge-code-input").addEventListener("input", renderBridgeQr);
 
@@ -6651,9 +6868,27 @@
   });
 
   function buildFullBackupPayload() {
+    var profileStates = {};
+    var profileKeys = ["favorites", "progress", "history", "recentChannels", "speedDials", "hiddenChannels", "customNames", "customTopList"];
+    for (var p = 0; p < PROFILE_LIST.length; p++) {
+      var profileId = PROFILE_LIST[p];
+      profileStates[profileId] = {};
+      for (var k = 0; k < profileKeys.length; k++) {
+        var profileData = readStore("ashika.p." + profileId + "." + profileKeys[k], null);
+        if (profileData !== null) profileStates[profileId][profileKeys[k]] = profileData;
+      }
+    }
     return {
       version: APP_VERSION,
       exportedAt: new Date().toISOString(),
+      activeProfile: activeProfile,
+      profileStates: profileStates,
+      watermarkClockEnabled: watermarkClockEnabled,
+      cornerClockEnabled: cornerClockEnabled,
+      audioNormEnabled: audioNormEnabled,
+      voiceBoostEnabled: voiceBoostEnabled,
+      channelMirrorLatency: channelMirrorLatency,
+      mirrorFailureMap: mirrorFailureMap,
       favorites: favorites,
       progress: progressMap,
       history: watchHistory,
@@ -6686,11 +6921,78 @@
   function restoreFromBackupJson(rawText) {
     try {
       var parsed = JSON.parse(rawText);
+      if (parsed.activeProfile && PROFILE_LIST.indexOf(parsed.activeProfile) >= 0) {
+        activeProfile = parsed.activeProfile;
+        safeStore("ashika.activeProfile", activeProfile);
+        if ($("profile-select")) $("profile-select").value = activeProfile;
+      }
+      if (parsed.profileStates && typeof parsed.profileStates === "object") {
+        var allowedProfileKeys = ["favorites", "progress", "history", "recentChannels", "speedDials", "hiddenChannels", "customNames", "customTopList"];
+        for (var profileId in parsed.profileStates) {
+          if (PROFILE_LIST.indexOf(profileId) < 0 || !parsed.profileStates[profileId]) continue;
+          for (var pk = 0; pk < allowedProfileKeys.length; pk++) {
+            var profileKeyName = allowedProfileKeys[pk];
+            if (typeof parsed.profileStates[profileId][profileKeyName] !== "undefined") {
+              safeStore("ashika.p." + profileId + "." + profileKeyName, parsed.profileStates[profileId][profileKeyName]);
+            }
+          }
+        }
+        loadProfileState();
+      }
+      if (typeof parsed.watermarkClockEnabled === "boolean") {
+        watermarkClockEnabled = parsed.watermarkClockEnabled;
+        safeStore("ashika.watermarkClock", watermarkClockEnabled);
+        updateWatermarkClockUi();
+      }
+      if (typeof parsed.cornerClockEnabled === "boolean") {
+        cornerClockEnabled = parsed.cornerClockEnabled;
+        safeStore("ashika.cornerClock", cornerClockEnabled);
+        applyStageClockUi();
+      }
+      if (typeof parsed.audioNormEnabled === "boolean") {
+        audioNormEnabled = parsed.audioNormEnabled;
+        safeStore("ashika.audioNorm", audioNormEnabled);
+      }
+      if (typeof parsed.voiceBoostEnabled === "boolean") {
+        voiceBoostEnabled = parsed.voiceBoostEnabled;
+        safeStore("ashika.voiceBoost", voiceBoostEnabled);
+        if (video.currentSrc || video.src) applyAudioProcessing();
+        else updateEnhancementButtons();
+      }
+      if (parsed.channelMirrorLatency && typeof parsed.channelMirrorLatency === "object") {
+        channelMirrorLatency = parsed.channelMirrorLatency;
+        safeStore("ashika.mirrorLatency", channelMirrorLatency);
+      }
+      if (parsed.mirrorFailureMap && typeof parsed.mirrorFailureMap === "object") {
+        mirrorFailureMap = parsed.mirrorFailureMap;
+        safeStore("ashika.mirrorFailures", mirrorFailureMap);
+      }
       if (parsed.favorites) { favorites = parsed.favorites; safeStore(profileKey("favorites"), favorites); }
       if (parsed.progress) { progressMap = parsed.progress; safeStore(profileKey("progress"), progressMap); }
       if (Array.isArray(parsed.history)) { watchHistory = parsed.history; safeStore(profileKey("history"), watchHistory); }
       if (Array.isArray(parsed.playlists)) { playlists = parsed.playlists; safeStore("ashika.playlists", playlists); refreshPlaylistSelector(); }
       if (Array.isArray(parsed.seriesPacks)) { seriesPacks = parsed.seriesPacks; safeStore("ashika.seriesPacks", seriesPacks); refreshSeriesSelector(); }
+      if (typeof parsed.autoNext === "boolean") {
+        autoNext = parsed.autoNext;
+        safeStore("ashika.autoNext", autoNext);
+        $("auto-next").textContent = "AUTO-NEXT: " + (autoNext ? "ON" : "OFF");
+      }
+      if (parsed.startupMode && ["off", "last-channel", "first-channel", "last-episode"].indexOf(parsed.startupMode) >= 0) {
+        startupMode = parsed.startupMode;
+        safeStore("ashika.startupMode", startupMode);
+      }
+      if (typeof parsed.startupChannelNum === "number" && parsed.startupChannelNum >= 1) {
+        startupChannelNum = Math.floor(parsed.startupChannelNum);
+        safeStore("ashika.startupChannel", startupChannelNum);
+      }
+      if (typeof parsed.startupFullscreen === "boolean") {
+        startupFullscreen = parsed.startupFullscreen;
+        safeStore("ashika.startupFullscreen", startupFullscreen);
+      }
+      if (typeof parsed.autoSkipDead === "boolean") {
+        autoSkipDead = parsed.autoSkipDead;
+        safeStore("ashika.autoSkipDead", autoSkipDead);
+      }
       if (parsed.remoteProfile && remote.PROFILES[parsed.remoteProfile]) {
         remoteProfile = parsed.remoteProfile;
         safeStore("ashika.remoteProfile", remoteProfile);
@@ -6829,6 +7131,8 @@
       if (chErr && chErr.url) {
         var ek = favKey(chErr);
         consecFailMap[ek] = (consecFailMap[ek] || 0) + 1;
+        mirrorFailureMap[chErr.url] = (mirrorFailureMap[chErr.url] || 0) + 1;
+        safeStore("ashika.mirrorFailures", mirrorFailureMap);
         if (consecFailMap[ek] >= 2) {
           deadChannelMap[ek] = true;
           safeStore("ashika.deadChannels", deadChannelMap);
@@ -6844,6 +7148,7 @@
     if (selectedChannel >= 0 && channels[selectedChannel]) {
       var okKey = favKey(channels[selectedChannel]);
       if (okKey) { consecFailMap[okKey] = 0; }
+      if (channels[selectedChannel].url) { mirrorFailureMap[channels[selectedChannel].url] = 0; safeStore("ashika.mirrorFailures", mirrorFailureMap); }
     }
     repaintVideoLayer(iptvWrap);
     $("iptv-status").textContent = "Playing: " + (channels[selectedChannel] ? chDisplayName(channels[selectedChannel]) : "channel");
@@ -7027,6 +7332,9 @@
   startupFullscreen = readStore("ashika.startupFullscreen", true) !== false;
   autoSkipDead = readStore("ashika.autoSkipDead", true) !== false;
   favFirstMode = !!readStore("ashika.favFirst", false);
+  channelSortMode = String(readStore("ashika.channelSort", "default") || "default");
+  if (["default", "name-asc", "name-desc", "group-asc", "group-desc"].indexOf(channelSortMode) < 0) channelSortMode = "default";
+  if ($("channel-sort")) $("channel-sort").value = channelSortMode;
   if ($("fav-first-btn")) {
     $("fav-first-btn").textContent = "★ TOP: " + (favFirstMode ? "ON" : "OFF");
     toggleClass($("fav-first-btn"), "selected", favFirstMode);
@@ -7044,6 +7352,8 @@
   }
   channelPrefsEnabled = readStore("ashika.channelPrefsEnabled", true) !== false;
   channelPrefsMap = readStore("ashika.channelPrefs", {}) || {};
+  channelMirrorLatency = readStore("ashika.mirrorLatency", {}) || {};
+  mirrorFailureMap = readStore("ashika.mirrorFailures", {}) || {};
   var rawAlarms = readStore("ashika.alarms", []);
   alarms = Array.isArray(rawAlarms) ? rawAlarms : [];
   var savedNight = readStore("ashika.nightMode", null);
@@ -7083,6 +7393,7 @@
   audioNormEnabled = !!readStore("ashika.audioNorm", false);
   voiceBoostEnabled = !!readStore("ashika.voiceBoost", false);
   cornerClockEnabled = !!readStore("ashika.cornerClock", false);
+  watermarkClockEnabled = readStore("ashika.watermarkClock", true) !== false;
   radarTickerEnabled = readStore("ashika.radarTicker", true) !== false;
   themePreset = readStore("ashika.themePreset", "crimson");
   if (themePreset !== "crimson" && themePreset !== "oled" && themePreset !== "emerald" && themePreset !== "gold") {
@@ -7147,8 +7458,9 @@
     populateChannelCustomizerSelect();
     updateCustomizerButtons();
     loadInitialEpisodes();
-    updateTvClock();
-    setInterval(updateTvClock, 30000);
+    updateWatermarkClockUi();
+    subscribeTvSystemTime();
+    setInterval(updateTvClock, 10000);
     setInterval(function () {
       checkDueReminders();
       checkAlarms();

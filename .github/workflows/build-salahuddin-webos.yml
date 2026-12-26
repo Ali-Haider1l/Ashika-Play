@@ -1,4 +1,4 @@
-name: Build Ashika IPTV and Salahuddin webOS IPK
+name: Validate Ashika webOS app and optionally package IPK
 
 on:
   push:
@@ -6,28 +6,43 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "webos-app/**"
-      - "scripts/validate-webos.mjs"
-      - "scripts/test-iptv.mjs"
+      - "fixed-repo/webos-app/**"
+      - "fixed-repo/scripts/**"
       - ".github/workflows/build-salahuddin-webos.yml"
   workflow_dispatch:
 
 jobs:
-  build:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Validate JavaScript and webOS app structure
+        working-directory: fixed-repo
+        run: |
+          node --check webos-app/app.js
+          node --check webos-app/iptv-core.js
+          node --check webos-app/webOSTV.js
+          node --check webos-app/episodes-data.js
+          node --check scripts/refresh-hls.mjs
+          node --check scripts/probe-playlist.mjs
+          node --check scripts/phone-remote-bridge.mjs
+          node scripts/validate-webos.mjs
+          node scripts/test-iptv.mjs
+          node -e "JSON.parse(require('fs').readFileSync('webos-app/appinfo.json','utf8'))"
 
       - name: Install packaging tools
+        if: github.event_name == 'workflow_dispatch'
         run: |
           sudo apt-get update
           sudo apt-get install -y librsvg2-bin imagemagick
           npm install --global @webosose/ares-cli
 
       - name: Generate TV icons if missing
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: fixed-repo
         run: |
           if [ ! -s webos-app/icon.png ]; then
             rsvg-convert -w 80 -h 80 webos-app/icon.svg -o webos-app/icon.png
@@ -38,17 +53,9 @@ jobs:
           test -s webos-app/icon.png
           test -s webos-app/largeIcon.png
 
-      - name: Validate source
-        run: |
-          node --check webos-app/app.js
-          node --check webos-app/iptv-core.js
-          node --check webos-app/episodes-data.js
-          node --check scripts/refresh-hls.mjs
-          node scripts/validate-webos.mjs
-          node scripts/test-iptv.mjs
-          node -e "JSON.parse(require('fs').readFileSync('webos-app/appinfo.json','utf8'))"
-
       - name: Package webOS IPK
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: fixed-repo
         run: |
           VERSION=$(node -p "JSON.parse(require('fs').readFileSync('webos-app/appinfo.json','utf8')).version")
           echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
@@ -56,7 +63,8 @@ jobs:
           ls -lh *.ipk
 
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: ashika-iptv-webos-${{ env.APP_VERSION }}
-          path: "*.ipk"
+          path: "fixed-repo/*.ipk"
           if-no-files-found: error

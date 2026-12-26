@@ -199,4 +199,107 @@ vm.runInContext(qrCode, qrCtx, { filename: "webos-app/qr.js" });
 const qrSvg = qrCtx.AshikaQr.renderSvg("http://192.168.1.50:8787/?room=ashika", 104);
 assert.ok(qrSvg.startsWith("<svg ") && qrSvg.includes("</svg>"), "AshikaQr.renderSvg must output valid inline SVG");
 
+// Bundled playlist and EPG integrity: validate every channel record and report mapping coverage.
+const channelContext = vm.createContext({ window: {} });
+vm.runInContext(fs.readFileSync("webos-app/bdix-channels-data.js", "utf8"), channelContext, { filename: "webos-app/bdix-channels-data.js" });
+const epgContext = vm.createContext({ window: {} });
+vm.runInContext(fs.readFileSync("webos-app/bdix-epg-data.js", "utf8"), epgContext, { filename: "webos-app/bdix-epg-data.js" });
+const bundledChannels = channelContext.window.ASHIKA_BDIX_CHANNELS;
+const bundledEpg = epgContext.window.ASHIKA_BDIX_EPG;
+assert.ok(Array.isArray(bundledChannels) && bundledChannels.length > 0, "bundled channel list must not be empty");
+assert.ok(bundledEpg && typeof bundledEpg === "object", "bundled EPG map must be present");
+const seenChannelUrls = new Set();
+for (const channel of bundledChannels) {
+  assert.ok(channel && typeof channel.name === "string" && channel.name.trim(), "every channel needs a name");
+  assert.ok(channel.url && (channel.url.indexOf("http://") === 0 || channel.url.indexOf("https://") === 0), "every channel needs an HTTP(S) URL");
+  assert.ok(!seenChannelUrls.has(channel.url), "duplicate channel URL: " + channel.url);
+  seenChannelUrls.add(channel.url);
+}
+let mappedChannelRows = 0;
+for (const channel of bundledChannels) {
+  if (channel.tvgId && Array.isArray(bundledEpg[channel.tvgId])) mappedChannelRows++;
+}
+for (const [tvgId, programmes] of Object.entries(bundledEpg)) {
+  assert.ok(Array.isArray(programmes), "EPG programmes must be arrays for " + tvgId);
+  for (const programme of programmes) {
+    assert.ok(Array.isArray(programme) && programme.length === 3, "EPG row must be [start, stop, title]");
+    assert.ok(Number.isFinite(programme[0]) && Number.isFinite(programme[1]) && programme[1] > programme[0], "EPG times must be valid");
+    assert.ok(typeof programme[2] === "string" && programme[2].trim(), "EPG title must not be empty");
+  }
+}
+const coveragePct = bundledChannels.length ? (mappedChannelRows / bundledChannels.length * 100) : 0;
+console.log("Bundled playlist integrity: " + bundledChannels.length + " channels, " + seenChannelUrls.size + " unique URLs.");
+console.log("Bundled EPG mapping coverage: " + mappedChannelRows + "/" + bundledChannels.length + " channel rows (" + coveragePct.toFixed(1) + "%).");
+
+// Feature upgrades: EPG coverage, provider-supported catch-up, mirror health ranking and TV local clock formatting.
+const catchupPlaylist = core.parseM3U([
+  "#EXTM3U",
+  '#EXTINF:-1 tvg-id="news1" catchup="append" catchup-days="3" catchup-source="?utc={utc}&lutc={lutc}&duration={duration}",News Catchup',
+  "https://iptv.example/live/news/index.m3u8"
+].join("\n"));
+assert.equal(catchupPlaylist[0].catchup, "append");
+assert.equal(catchupPlaylist[0].catchupDays, 3);
+const catchupRoundTrip = core.parseM3U(core.buildM3U(catchupPlaylist));
+assert.equal(catchupRoundTrip[0].catchupSource, catchupPlaylist[0].catchupSource);
+assert.equal(catchupRoundTrip[0].catchupDays, 3);
+assert.equal(
+  core.buildCatchupUrl(catchupPlaylist[0], Date.UTC(2026, 11, 26, 10, 0), Date.UTC(2026, 11, 26, 11, 0), Date.UTC(2026, 11, 26, 12, 0)),
+  "https://iptv.example/live/news/index.m3u8?utc=1798279200&lutc=1798282800&duration=3600"
+);
+assert.equal(core.buildCatchupUrl({ url: "https://example.com/live.m3u8" }, Date.now()-3600000, Date.now()-1800000, Date.now()), "");
+const coverage = core.getEpgCoverage([
+  { tvgId: "news1" }, { tvgId: "sports1" }, { tvgId: "" }
+], { news1: [{ start: 1, stop: 2, title: "News" }] });
+assert.equal(coverage.total, 3);
+assert.equal(coverage.matched, 1);
+assert.equal(coverage.missing, 1);
+assert.equal(coverage.withoutId, 1);
+assert.equal(coverage.percent, 33.3);
+const ranked = core.rankMirrors(
+  [{ url: "slow" }, { url: "fast" }, { url: "dead" }],
+  { slow: { ok: true, ms: 900 }, fast: { ok: true, ms: 120 }, dead: { ok: false, ms: 50 } },
+  { dead: 3 }
+);
+assert.deepEqual(ranked.map((item) => item.url), ["fast", "slow", "dead"]);
+assert.equal(core.formatLocalWatermarkTime({ hour: 17, minute: 5 }, "BST", false), "5:05 PM BST");
+assert.equal(core.formatLocalWatermarkTime({ hour: 17, minute: 5 }, "Asia/Dhaka", true), "17:05 Asia/Dhaka");
+
+const appHtml = fs.readFileSync("webos-app/index.html", "utf8");
+const appJs = fs.readFileSync("webos-app/app.js", "utf8");
+assert.equal((appHtml.match(/data-watermark-clock/g) || []).length, 2, "both live and on-demand players must show local-time watermark");
+assert.ok(appHtml.includes('id="watermark-clock-btn"'), "time watermark must be configurable");
+assert.ok(appJs.includes("time/getSystemTime"), "TV clock must subscribe to LG system time");
+assert.ok(appJs.includes("syncBackupToPhone") && appJs.includes("syncBackupFromPhone"), "phone sync actions must be present");
+assert.ok(appJs.includes("profileStates") && appJs.includes("activeProfile"), "phone sync must carry all family profiles");
+assert.ok(appJs.includes("watermarkClockEnabled"), "watermark preference must sync between TV and phone");
+assert.ok(appJs.includes("renderForYouRow"), "profile-aware For You shelf must be present");
+assert.ok(appJs.includes("startCatchupPlayback"), "provider-supported catch-up playback must be wired");
+assert.ok(appHtml.includes('id="audio-profile-select"'), "audio studio presets must be available");
+
 console.log("PASS: v2.0.0 YouTube, M3U, URL normalization, HLS variants, XMLTV EPG, SRT/VTT subtitles, semver, PIN, QR SVG, remote shortcuts passed");
+
+// Stability-first channel sorting: deterministic, stable and non-mutating.
+const sortableChannels = [
+  { name: "Zeta", group: "Sports", url: "https://example.com/z.m3u8" },
+  { name: "Alpha", group: "News", url: "https://example.com/a.m3u8" },
+  { name: "Beta", group: "News", url: "https://example.com/b.m3u8" }
+];
+const originalOrder = sortableChannels.map((channel) => channel.name);
+assert.deepEqual(core.sortChannels(sortableChannels, "name-asc").map((channel) => channel.name), ["Alpha", "Beta", "Zeta"]);
+assert.deepEqual(core.sortChannels(sortableChannels, "name-desc").map((channel) => channel.name), ["Zeta", "Beta", "Alpha"]);
+assert.deepEqual(core.sortChannels(sortableChannels, "group-asc").map((channel) => channel.name), ["Alpha", "Beta", "Zeta"]);
+assert.deepEqual(core.sortChannels(sortableChannels, "default").map((channel) => channel.name), originalOrder);
+assert.deepEqual(sortableChannels.map((channel) => channel.name), originalOrder, "sorting must not mutate the original channel array");
+assert.deepEqual(core.sortChannels([], "name-asc"), [], "empty channel lists should remain empty");
+
+// Phone remote voice search must degrade gracefully when browser speech recognition is unavailable.
+const phoneBridgeSource = fs.readFileSync("scripts/phone-remote-bridge.mjs", "utf8");
+assert.ok(phoneBridgeSource.includes("SpeechRecognition") && phoneBridgeSource.includes("webkitSpeechRecognition"), "phone remote should detect standard and WebKit speech recognition");
+assert.ok(phoneBridgeSource.includes("recognition.start()"), "voice search should start microphone recognition only after a user action");
+assert.ok(phoneBridgeSource.includes("send('SEARCH_CHANNEL'"), "recognized speech should use the existing TV channel-search command");
+
+// Channel search covers guide metadata as well as the display name.
+assert.equal(core.matchesChannelSearch({ name: "Bangla News", group: "News", tvgId: "bd.news.hd" }, "news"), true);
+assert.equal(core.matchesChannelSearch({ name: "Bangla News", group: "News", tvgId: "bd.news.hd" }, "bd.news"), true);
+assert.equal(core.matchesChannelSearch({ name: "Bangla News", group: "News", tvgId: "bd.news.hd" }, "sports"), false);
+assert.equal(core.matchesChannelSearch({ name: "Bangla News", group: "News", tvgId: "bd.news.hd" }, "  "), true);

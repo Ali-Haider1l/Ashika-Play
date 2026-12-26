@@ -80,7 +80,7 @@
             <video id="episode-video" playsinline webkit-playsinline preload="auto"></video>
             <iframe id="provider" title="Episode provider fallback player" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
 
-            <div id="episode-watermark" class="ashika-watermark" aria-hidden="true"><span class="wm-dot"></span>Ashika Jahan Mira</div>
+            <div id="episode-watermark" class="ashika-watermark" aria-hidden="true"><span class="wm-dot"></span><span class="wm-brand">Ashika Jahan Mira</span><span class="wm-separator">·</span><span class="wm-clock" data-watermark-clock>--:--</span></div>
             <button id="episode-exit-fs" class="control primary exit-fs-btn" type="button">✕ EXIT FULLSCREEN</button>
 
             <div id="sub-overlay" class="sub-overlay sub-medium sub-white sub-bg-45" hidden aria-live="off"></div>
@@ -197,6 +197,13 @@
           <option value="__epg">📺 Channels with 24h EPG</option>
           <option value="__mirrored">↻ Mirrored Backup (×2+)</option>
         </select>
+        <select id="channel-sort" class="mini-select" aria-label="Sort channels">
+          <option value="default">Playlist order</option>
+          <option value="name-asc">Name: A–Z</option>
+          <option value="name-desc">Name: Z–A</option>
+          <option value="group-asc">Category: A–Z</option>
+          <option value="group-desc">Category: Z–A</option>
+        </select>
         <div id="group-ribbon" class="group-ribbon" aria-label="Quick category filter"></div>
         <div class="channel-actions">
           <button id="show-all" class="control selected" type="button">ALL</button>
@@ -222,6 +229,7 @@
       </aside>
 
       <section class="iptv-main">
+        <div id="for-you-row" class="for-you-row" hidden aria-label="Personalized live channels"></div>
         <div class="iptv-player-head">
           <div class="iptv-head-text">
             <strong id="channel-title">IPTV Player</strong>
@@ -249,7 +257,7 @@
               <h2>Ready for live TV</h2>
               <p>Select a channel, M3U playlist, or YouTube playlist URL.</p>
             </div>
-            <div id="iptv-watermark" class="ashika-watermark" aria-hidden="true"><span class="wm-dot"></span>Ashika Jahan Mira</div>
+            <div id="iptv-watermark" class="ashika-watermark" aria-hidden="true"><span class="wm-dot"></span><span class="wm-brand">Ashika Jahan Mira</span><span class="wm-separator">·</span><span class="wm-clock" data-watermark-clock>--:--</span></div>
             <div id="stage-clock-overlay" class="stage-clock-overlay" hidden aria-hidden="true">--:--</div>
             <div id="stats-hud" class="stats-hud" hidden aria-live="off"></div>
             <button id="iptv-exit-fs" class="control primary exit-fs-btn" type="button">✕ EXIT FULLSCREEN</button>
@@ -500,7 +508,7 @@
 
         <section class="settings-card">
           <h2>LAN Phone Remote Bridge</h2>
-          <p class="notice">Run <span class="mono">node scripts/phone-remote-bridge.mjs</span> on a computer on the same Wi-Fi, then enter its address below.</p>
+          <p class="notice">Run <span class="mono">node scripts/phone-remote-bridge.mjs</span> on a computer on the same Wi-Fi, then enter its address below. Phone sync shares your profile, favourites, playlists, history and settings through this local bridge. Use the same room code on both devices.</p>
           <div class="field-row">
             <label class="field">
               <span>Bridge URL</span>
@@ -514,6 +522,10 @@
           <div class="tool-row">
             <button id="bridge-connect-btn" class="control primary" type="button">CONNECT BRIDGE</button>
             <button id="bridge-disconnect-btn" class="control" type="button">DISCONNECT</button>
+          </div>
+          <div class="tool-row">
+            <button id="bridge-sync-to-phone-btn" class="control" type="button">SYNC TO PHONE</button>
+            <button id="bridge-sync-from-phone-btn" class="control primary" type="button">SYNC FROM PHONE</button>
           </div>
           <div class="bridge-qr-row">
             <div id="bridge-qr-box" class="bridge-qr-box" aria-label="QR code to open phone remote"></div>
@@ -711,6 +723,17 @@
         <section class="settings-card">
           <h2>Anti-Buffer Guard, Audio &amp; Visual HUD</h2>
           <p class="notice">Fixes 15-second channel freezes via buffer-gap jumping, live-edge snap, automatic quality downshift, Safe Web Audio loudness normalization, floating clock &amp; TV OSD themes.</p>
+          <div class="field-row">
+            <label class="field">
+              <span>Audio Studio Preset</span>
+              <select id="audio-profile-select">
+                <option value="native">Native TV Audio</option>
+                <option value="normalize">Loudness Normalization</option>
+                <option value="dialogue">Dialogue / Voice Boost</option>
+                <option value="balanced">Balanced (Both Effects)</option>
+              </select>
+            </label>
+          </div>
           <div class="tool-row">
             <button id="anti-buffer-btn" class="control selected" type="button">ANTI-BUFFER: ON</button>
             <button id="live-guard-btn" class="control selected" type="button">LIVE EDGE GUARD: ON</button>
@@ -729,6 +752,7 @@
             </label>
             <div class="tool-row" style="margin-top:16px">
               <button id="corner-clock-btn" class="control" type="button">STAGE CLOCK: OFF</button>
+              <button id="watermark-clock-btn" class="control selected" type="button">TIME WATERMARK: ON</button>
               <button id="ticker-toggle-btn" class="control selected" type="button">RADAR TICKER: ON</button>
             </div>
           </div>
@@ -746,43 +770,9 @@
           <p class="notice">Cleans stale EPG caches and channel thumbnails while keeping Favorites, Speed-Dials, Custom Names, PIN &amp; Alarms safe.</p>
         </section>
 
-        <section class="settings-card">
-          <h2>Anti-Buffer Guard, Audio &amp; Visual HUD</h2>
-          <p class="notice">Fixes 15-second channel freezes via buffer-gap jumping, live-edge snap, automatic quality downshift, Safe Web Audio loudness normalization, floating clock &amp; TV OSD themes.</p>
-          <div class="tool-row">
-            <button id="anti-buffer-btn" class="control selected" type="button">ANTI-BUFFER: ON</button>
-            <button id="live-guard-btn" class="control selected" type="button">LIVE EDGE GUARD: ON</button>
-            <button id="audio-norm-btn" class="control" type="button">LOUDNESS NORM: OFF</button>
-            <button id="voice-boost-btn" class="control" type="button">VOICE BOOST: OFF</button>
-          </div>
-          <div class="field-row">
-            <label class="field">
-              <span>TV OSD Theme Accent</span>
-              <select id="theme-select">
-                <option value="crimson" selected>Crimson Studio (Default)</option>
-                <option value="oled">Midnight OLED Cyan</option>
-                <option value="emerald">Emerald Pitch</option>
-                <option value="gold">Royal Gold</option>
-              </select>
-            </label>
-            <div class="tool-row" style="margin-top:16px">
-              <button id="corner-clock-btn" class="control" type="button">STAGE CLOCK: OFF</button>
-              <button id="ticker-toggle-btn" class="control selected" type="button">RADAR TICKER: ON</button>
-            </div>
-          </div>
-          <p id="enhancements-status" class="notice">Watermark "Ashika Jahan Mira" active on every channel and video.</p>
-        </section>
+        
 
-        <section class="settings-card">
-          <h2>TV Storage &amp; Cache Inspector</h2>
-          <pre id="storage-summary" class="diag-box">Calculating storage…</pre>
-          <div class="tool-row">
-            <button id="storage-refresh-btn" class="control" type="button">REFRESH</button>
-            <button id="storage-clear-snaps-btn" class="control" type="button">CLEAR SNAPSHOTS</button>
-            <button id="storage-compact-btn" class="control primary" type="button">COMPACT &amp; CLEAN CACHE</button>
-          </div>
-          <p class="notice">Cleans stale EPG caches and channel thumbnails while keeping Favorites, Speed-Dials, Custom Names, PIN &amp; Alarms safe.</p>
-        </section>
+        
 
         <section class="settings-card settings-wide">
           <h2>Backup, Restore &amp; Watched Progress</h2>
@@ -875,6 +865,7 @@
       <div class="tool-row">
         <input id="epg-search" type="search" placeholder="Search shows or channels (e.g. news, cricket, movie)…" aria-label="Search TV program guide">
       </div>
+      <p id="epg-coverage-summary" class="notice epg-coverage-summary">Calculating guide coverage…</p>
       <div id="epg-cat-bar" class="epg-cat-bar" aria-label="Filter guide by category"></div>
       <div id="epg-grid" class="epg-grid"></div>
     </div>
@@ -926,17 +917,7 @@
     </div>
   </div>
 
-  <div id="share-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Instant QR Stream Share">
-    <div class="modal-card modal-share">
-      <div class="modal-head">
-        <h2>Instant Guest QR Stream Share</h2>
-        <button id="share-close-btn" class="control" type="button">✕ CLOSE</button>
-      </div>
-      <p id="share-qr-title" class="notice">Scan with your phone camera to open this stream instantly.</p>
-      <div id="share-qr-box" class="share-qr-box" aria-label="QR Code for active stream"></div>
-      <p id="share-qr-url" class="share-qr-url mono"></p>
-    </div>
-  </div>
+  
 
   <aside id="remote-drawer" class="remote-drawer" hidden aria-label="On-screen universal remote">
     <div class="remote-head">
@@ -1021,6 +1002,7 @@
     <span>U: Remote</span>
   </footer>
 
+  <script src="webOSTV.js"></script>
   <script src="episodes-data.js"></script>
   <script src="episodes-s2-yt-data.js"></script>
   <script src="bdix-channels-data.js"></script>

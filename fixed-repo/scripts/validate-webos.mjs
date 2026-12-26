@@ -24,6 +24,7 @@ assert.ok(fs.existsSync(root + "/bdix-epg-data.js"), "missing bdix-epg-data.js c
 assert.ok(fs.existsSync(root + "/ep-artwork.js"), "missing ep-artwork.js artwork module");
 assert.ok(fs.existsSync(root + "/remote-control.js"), "missing remote-control.js module");
 assert.ok(fs.existsSync(root + "/qr.js"), "missing qr.js offline QR module");
+assert.ok(fs.existsSync(root + "/webOSTV.js"), "missing webOSTV.js LG service library");
 assert.ok(fs.existsSync(root + "/version.json"), "missing version.json manifest");
 assert.ok(fs.existsSync("scripts/phone-remote-bridge.mjs"), "missing phone-remote-bridge.mjs");
 assert.ok(!fs.existsSync("playlist-direct-temporary.m3u"), "obsolete playlist-direct-temporary.m3u should be removed");
@@ -227,6 +228,8 @@ assert.match(html, /src="bdix-epg-data\.js"/);
 assert.match(html, /src="ep-artwork\.js"/);
 assert.match(html, /src="remote-control\.js"/);
 assert.match(html, /src="qr\.js"/);
+assert.match(html, /src="webOSTV\.js"/);
+assert.ok(html.indexOf('src="webOSTV.js"') < html.indexOf('src="app.js"'), "webOSTV.js must load before app.js");
 
 const css = fs.readFileSync(root + "/style.css", "utf8");
 assert.ok(!/display\s*:\s*grid/i.test(css), "avoid CSS display: grid for older LG webOS TVs");
@@ -278,6 +281,23 @@ assert.match(js, /function toggleStatsHud/);
 assert.match(js, /function openShareQrModal/);
 assert.match(js, /function captureChannelSnapshot/);
 assert.match(js, /function applyAudioProcessing/);
+assert.ok(js.includes("Native audio only (cross-origin stream)"), "cross-origin streams must bypass Web Audio processing");
+assert.match(js, /mediaOrigin\.host !== window\.location\.host/, "audio processing must be same-origin only");
+for (const id of [
+  "anti-buffer-btn",
+  "live-guard-btn",
+  "audio-norm-btn",
+  "voice-boost-btn",
+  "theme-select",
+  "corner-clock-btn",
+  "ticker-toggle-btn",
+  "storage-refresh-btn",
+  "storage-clear-snaps-btn",
+  "storage-compact-btn"
+]) {
+  const bindingPattern = new RegExp('\\$\\("' + id + '"\\)\\.addEventListener', "g");
+  assert.equal((js.match(bindingPattern) || []).length, 1, id + " must have exactly one event binding");
+}
 assert.match(js, /function renderStorageInspector/);
 assert.match(js, /function compactTvStorage/);
 assert.match(js, /function handleWakeRecovery/);

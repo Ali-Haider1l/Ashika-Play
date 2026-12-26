@@ -2443,3 +2443,50 @@ body.theme-gold .ashika-watermark .wm-dot { background: #fbbf24; }
 body.theme-gold .stats-hud { border-color: rgba(251, 191, 36, 0.6); }
 
 
+
+/* Local-time watermark extension */
+.ashika-watermark .wm-brand { white-space: nowrap; }
+.ashika-watermark .wm-separator { margin: 0 5px; color: rgba(255,255,255,0.52); }
+.ashika-watermark .wm-clock {
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  letter-spacing: 0.25px;
+}
+.pip-docked .ashika-watermark .wm-clock { font-size: 9px; }
+
+/* Profile-aware For You live channel shelf */
+.for-you-row[hidden] { display: none; }
+.for-you-row {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
+  background: #10131a;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.for-you-title {
+  color: #ff8fb1;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: .6px;
+  margin-right: 4px;
+}
+.for-you-card {
+  min-width: 110px;
+  max-width: 190px;
+  padding: 6px 10px;
+  border: 1px solid rgba(216,31,86,.42);
+  border-radius: 7px;
+  background: #191e29;
+  color: #f5f6f8;
+  text-align: left;
+  overflow: hidden;
+}
+.for-you-card strong { display:block; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.for-you-card span { display:block; font-size:9px; color:#9ba3b2; margin-top:2px; }
+.epg-coverage-summary { margin: 0; padding: 5px 2px; font-size: 11px; }

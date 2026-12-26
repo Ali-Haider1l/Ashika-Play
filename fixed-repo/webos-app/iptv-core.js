@@ -138,7 +138,11 @@
           name: title || attr(line, "tvg-name") || "Channel " + (items.length + 1),
           group: attr(line, "group-title") || "",
           logo: attr(line, "tvg-logo"),
-          tvgId: attr(line, "tvg-id")
+          tvgId: attr(line, "tvg-id"),
+          catchup: attr(line, "catchup"),
+          catchupDays: parseInt(attr(line, "catchup-days") || "0", 10) || 0,
+          catchupSource: attr(line, "catchup-source"),
+          timeshift: parseInt(attr(line, "timeshift") || "0", 10) || 0
         };
         continue;
       }
@@ -160,6 +164,10 @@
             group: pending.group || "Other",
             logo: pending.logo,
             tvgId: pending.tvgId,
+            catchup: pending.catchup,
+            catchupDays: pending.catchupDays,
+            catchupSource: pending.catchupSource,
+            timeshift: pending.timeshift,
             url: line
           });
           pending = null;
@@ -191,6 +199,10 @@
       var attrs = 'tvg-name="' + name + '" group-title="' + group + '"';
       if (ch.tvgId) attrs = 'tvg-id="' + escapeAttr(ch.tvgId) + '" ' + attrs;
       if (ch.logo) attrs += ' tvg-logo="' + escapeAttr(ch.logo) + '"';
+      if (ch.catchup) attrs += ' catchup="' + escapeAttr(ch.catchup) + '"';
+      if (ch.catchupDays) attrs += ' catchup-days="' + Math.max(0, Math.floor(Number(ch.catchupDays) || 0)) + '"';
+      if (ch.catchupSource) attrs += ' catchup-source="' + escapeAttr(ch.catchupSource) + '"';
+      if (ch.timeshift) attrs += ' timeshift="' + Math.floor(Number(ch.timeshift) || 0) + '"';
       lines.push("#EXTINF:-1 " + attrs + "," + name);
       lines.push(String(ch.url).trim());
     }
@@ -280,6 +292,86 @@
       }
     }
     return { now: current, next: next };
+  }
+
+  function buildCatchupUrl(channel, startMs, stopMs, nowMs) {
+    if (!channel || !channel.url || !channel.catchup || !channel.catchupSource) return "";
+    var start = Number(startMs);
+    var stop = Number(stopMs);
+    var now = typeof nowMs === "number" ? nowMs : Date.now();
+    if (!isFinite(start) || !isFinite(stop) || stop <= start || stop > now || start >= now) return "";
+    var maxDays = Math.max(0, Number(channel.catchupDays) || 0);
+    if (maxDays && now - start > maxDays * 86400000) return "";
+    var template = String(channel.catchupSource);
+    if (!/\{(?:utc|lutc|duration|start|end)\}/i.test(template)) return "";
+    var startSec = Math.floor(start / 1000);
+    var stopSec = Math.floor(stop / 1000);
+    var duration = Math.max(1, stopSec - startSec);
+    var source = template.replace(/\{utc\}/gi, String(startSec))
+      .replace(/\{lutc\}/gi, String(stopSec))
+      .replace(/\{duration\}/gi, String(duration))
+      .replace(/\{start\}/gi, new Date(start).toISOString())
+      .replace(/\{end\}/gi, new Date(stop).toISOString());
+    if (channel.catchup === "append") return String(channel.url) + source;
+    if (channel.catchup === "default" || channel.catchup === "shift" || channel.catchup === "flussonic") {
+      return source.indexOf("http://") === 0 || source.indexOf("https://") === 0 ? source : String(channel.url) + source;
+    }
+    return "";
+  }
+
+  function getEpgCoverage(channels, epgMap) {
+    var list = Array.isArray(channels) ? channels : [];
+    var map = epgMap && typeof epgMap === "object" ? epgMap : {};
+    var matched = 0;
+    var missing = 0;
+    var withoutId = 0;
+    var missingIds = {};
+    for (var i = 0; i < list.length; i++) {
+      var id = String(list[i] && list[i].tvgId || "").trim();
+      if (!id) { withoutId++; continue; }
+      if (Array.isArray(map[id]) && map[id].length) matched++;
+      else { missing++; missingIds[id] = true; }
+    }
+    var total = list.length;
+    return {
+      total: total,
+      matched: matched,
+      missing: missing,
+      withoutId: withoutId,
+      percent: total ? Math.round(matched / total * 1000) / 10 : 0,
+      missingIds: Object.keys(missingIds)
+    };
+  }
+
+  function rankMirrors(mirrors, latencyMap, failureMap) {
+    var list = Array.isArray(mirrors) ? mirrors.slice() : [];
+    var latency = latencyMap || {};
+    var failures = failureMap || {};
+    list.sort(function (a, b) {
+      var ah = latency[a.url] || {};
+      var bh = latency[b.url] || {};
+      var af = Math.max(0, Number(failures[a.url]) || 0) + (ah.ok === false ? 100 : 0);
+      var bf = Math.max(0, Number(failures[b.url]) || 0) + (bh.ok === false ? 100 : 0);
+      var ag = /backup|review/i.test(a.group || "") ? 1 : 0;
+      var bg = /backup|review/i.test(b.group || "") ? 1 : 0;
+      var as = af * 100000 + ag * 10000 + (ah.ok ? Math.max(0, Number(ah.ms) || 0) : 9999);
+      var bs = bf * 100000 + bg * 10000 + (bh.ok ? Math.max(0, Number(bh.ms) || 0) : 9999);
+      return as - bs;
+    });
+    return list;
+  }
+
+  function formatLocalWatermarkTime(parts, timezone, use24Hour) {
+    if (!parts || !isFinite(Number(parts.hour)) || !isFinite(Number(parts.minute))) return "--:--";
+    var h = Math.max(0, Math.min(23, Number(parts.hour)));
+    var m = Math.max(0, Math.min(59, Number(parts.minute)));
+    var text;
+    if (use24Hour) text = (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+    else {
+      var h12 = h % 12 || 12;
+      text = h12 + ":" + (m < 10 ? "0" : "") + m + (h >= 12 ? " PM" : " AM");
+    }
+    return text + (timezone ? " " + String(timezone) : "");
   }
 
   function parseTimestampSec(raw) {
@@ -450,6 +542,42 @@
     return String(url || "").trim();
   }
 
+  function matchesChannelSearch(channel, query) {
+    var q = String(query || "").toLowerCase().trim();
+    if (!q) return true;
+    var ch = channel && channel.ch ? channel.ch : (channel || {});
+    var fields = [ch.name, ch.group, ch.tvgId, ch.tvgName];
+    for (var i = 0; i < fields.length; i++) {
+      if (String(fields[i] || "").toLowerCase().indexOf(q) >= 0) return true;
+    }
+    return false;
+  }
+
+  function sortChannels(items, mode) {
+    var list = Array.isArray(items) ? items.slice() : [];
+    var sortMode = String(mode || "default");
+    if (sortMode === "default" || !list.length) return list;
+    function channelOf(item) { return item && item.ch ? item.ch : (item || {}); }
+    function value(item, key) { return String(channelOf(item)[key] || "").toLowerCase().trim(); }
+    list = list.map(function (item, index) { return { item: item, index: index }; });
+    list.sort(function (a, b) {
+      var primary = 0;
+      if (sortMode === "name-asc" || sortMode === "name-desc") {
+        primary = value(a.item, "name") < value(b.item, "name") ? -1 : (value(a.item, "name") > value(b.item, "name") ? 1 : 0);
+        if (sortMode === "name-desc") primary *= -1;
+      } else if (sortMode === "group-asc" || sortMode === "group-desc") {
+        primary = value(a.item, "group") < value(b.item, "group") ? -1 : (value(a.item, "group") > value(b.item, "group") ? 1 : 0);
+        if (sortMode === "group-desc") primary *= -1;
+        if (!primary) {
+          var an = value(a.item, "name"), bn = value(b.item, "name");
+          primary = an < bn ? -1 : (an > bn ? 1 : 0);
+        }
+      }
+      return primary || a.index - b.index;
+    });
+    return list.map(function (entry) { return entry.item; });
+  }
+
   return {
     parseM3U: parseM3U,
     buildM3U: buildM3U,
@@ -467,6 +595,12 @@
     compareSemver: compareSemver,
     parseXmltv: parseXmltv,
     getNowNext: getNowNext,
+    buildCatchupUrl: buildCatchupUrl,
+    getEpgCoverage: getEpgCoverage,
+    rankMirrors: rankMirrors,
+    sortChannels: sortChannels,
+    matchesChannelSearch: matchesChannelSearch,
+    formatLocalWatermarkTime: formatLocalWatermarkTime,
     parseSubtitles: parseSubtitles,
     findActiveCue: findActiveCue,
     hashPin: hashPin
