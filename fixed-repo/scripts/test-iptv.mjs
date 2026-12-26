@@ -270,6 +270,8 @@ assert.equal((appHtml.match(/data-watermark-clock/g) || []).length, 2, "both liv
 assert.ok(appHtml.includes('id="watermark-clock-btn"'), "time watermark must be configurable");
 assert.ok(appJs.includes("time/getSystemTime"), "TV clock must subscribe to LG system time");
 assert.ok(appJs.includes("syncBackupToPhone") && appJs.includes("syncBackupFromPhone"), "phone sync actions must be present");
+assert.ok(appJs.includes("profileStates") && appJs.includes("activeProfile"), "phone sync must carry all family profiles");
+assert.ok(appJs.includes("watermarkClockEnabled"), "watermark preference must sync between TV and phone");
 assert.ok(appJs.includes("renderForYouRow"), "profile-aware For You shelf must be present");
 assert.ok(appJs.includes("startCatchupPlayback"), "provider-supported catch-up playback must be wired");
 assert.ok(appHtml.includes('id="audio-profile-select"'), "audio studio presets must be available");
