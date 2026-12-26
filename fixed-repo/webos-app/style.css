@@ -2443,3 +2443,14 @@ body.theme-gold .ashika-watermark .wm-dot { background: #fbbf24; }
 body.theme-gold .stats-hud { border-color: rgba(251, 191, 36, 0.6); }
 
 
+
+/* Local-time watermark extension */
+.ashika-watermark .wm-brand { white-space: nowrap; }
+.ashika-watermark .wm-separator { margin: 0 5px; color: rgba(255,255,255,0.52); }
+.ashika-watermark .wm-clock {
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  letter-spacing: 0.25px;
+}
+.pip-docked .ashika-watermark .wm-clock { font-size: 9px; }
