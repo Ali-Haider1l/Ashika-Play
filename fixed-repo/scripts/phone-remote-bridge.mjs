@@ -14,8 +14,8 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const PORT = Number(process.argv[2] || process.env.PORT || 8787);
 const pairingToken = String(process.env.ASHIKA_BRIDGE_TOKEN || randomBytes(32).toString("hex"));
-if (Buffer.byteLength(pairingToken, "utf8") < 32) {
-  throw new Error("ASHIKA_BRIDGE_TOKEN must contain at least 32 UTF-8 bytes.");
+if (Buffer.byteLength(pairingToken, "utf8") < 32 || Buffer.byteLength(pairingToken, "utf8") > 128) {
+  throw new Error("ASHIKA_BRIDGE_TOKEN must contain between 32 and 128 UTF-8 bytes.");
 }
 const allowedOrigins = new Set(
   String(process.env.ASHIKA_ALLOWED_ORIGINS || "").split(",").map((value) => value.trim()).filter(Boolean)
@@ -57,7 +57,8 @@ function setCors(req, res) {
   const origin = req.headers.origin;
   const host = String(req.headers.host || "").toLowerCase();
   const sameHost = origin === "http://" + host || origin === "https://" + host;
-  const allowed = !origin || origin === "null" || sameHost || allowedOrigins.has(origin);
+  const webOsAppOrigin = origin === "file://" || /^app:\/\/[a-z0-9._-]+$/i.test(origin || "");
+  const allowed = !origin || origin === "null" || sameHost || webOsAppOrigin || allowedOrigins.has(origin);
   if (!allowed) return false;
   if (origin) {
     res.setHeader("Access-Control-Allow-Origin", origin);
