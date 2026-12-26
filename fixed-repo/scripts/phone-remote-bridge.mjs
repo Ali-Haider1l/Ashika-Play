@@ -10,8 +10,16 @@
  */
 import http from "node:http";
 import os from "node:os";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const PORT = Number(process.argv[2] || process.env.PORT || 8787);
+const pairingToken = String(process.env.ASHIKA_BRIDGE_TOKEN || randomBytes(32).toString("hex"));
+if (Buffer.byteLength(pairingToken, "utf8") < 32) {
+  throw new Error("ASHIKA_BRIDGE_TOKEN must contain at least 32 UTF-8 bytes.");
+}
+const allowedOrigins = new Set(
+  String(process.env.ASHIKA_ALLOWED_ORIGINS || "").split(",").map((value) => value.trim()).filter(Boolean)
+);
 const rooms = new Map();
 const syncStates = new Map();
 
@@ -40,15 +48,44 @@ function getLanIps() {
 }
 
 function getRoom(roomId) {
-  const key = String(roomId || "default").slice(0, 24);
+  const key = String(roomId || "default").slice(0, 128);
   if (!rooms.has(key)) rooms.set(key, new Set());
   return rooms.get(key);
 }
 
-function setCors(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
+function setCors(req, res) {
+  const origin = req.headers.origin;
+  const host = String(req.headers.host || "").toLowerCase();
+  const sameHost = origin === "http://" + host || origin === "https://" + host;
+  const allowed = !origin || origin === "null" || sameHost || allowedOrigins.has(origin);
+  if (!allowed) return false;
+  if (origin) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader("Access-Control-Max-Age", "600");
+  return true;
+}
+
+function tokenMatches(candidate) {
+  if (typeof candidate !== "string") return false;
+  const supplied = Buffer.from(candidate, "utf8");
+  const expected = Buffer.from(pairingToken, "utf8");
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+}
+
+function isAuthorized(req, parsed, allowQueryToken) {
+  const header = String(req.headers.authorization || "");
+  const match = /^Bearer\s+(.+)$/i.exec(header);
+  if (match && tokenMatches(match[1])) return true;
+  return !!allowQueryToken && tokenMatches(parsed.searchParams.get("token"));
+}
+
+function unauthorized(res) {
+  res.writeHead(401, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+  res.end(JSON.stringify({ ok: false, error: "Pairing required. Enter the bridge pairing code." }));
 }
 
 const REMOTE_HTML = `<!doctype html>
@@ -76,7 +113,7 @@ const REMOTE_HTML = `<!doctype html>
 <body>
   <h1>Ashika Phone Remote</h1>
   <p class="sub">Same Wi-Fi TV Controller · v1.5.0</p>
-  <input id="room" placeholder="Room code (optional, matches TV)" />
+  <input id="room" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pairing code (from bridge terminal)" />
   <div class="g4">
     <button class="red" onclick="send('COLOR_RED')">Fav</button>
     <button class="green" onclick="send('COLOR_GREEN')">Sync</button>
@@ -146,18 +183,24 @@ const REMOTE_HTML = `<!doctype html>
 <script>
   const roomEl = document.getElementById('room');
   const qsRoom = new URLSearchParams(location.search).get('room');
-  if (qsRoom) localStorage.setItem('ashika.room', qsRoom);
-  roomEl.value = qsRoom || localStorage.getItem('ashika.room') || '';
+  const qsToken = new URLSearchParams(location.search).get('token');
+  if (qsRoom || qsToken) localStorage.setItem('ashika.room', qsRoom || qsToken);
+  roomEl.value = qsRoom || qsToken || localStorage.getItem('ashika.room') || '';
   roomEl.addEventListener('change', () => localStorage.setItem('ashika.room', roomEl.value.trim()));
+  function authHeaders() {
+    const token = roomEl.value.trim();
+    return token ? {'Authorization': 'Bearer ' + token} : {};
+  }
   async function send(action, digit, text) {
-    const room = roomEl.value.trim() || 'default';
+    const room = roomEl.value.trim();
+    if (!room) { document.getElementById('log').textContent = 'Enter the pairing code shown by the bridge.'; return; }
     try {
       const payload = {room, action};
       if (digit !== undefined) payload.digit = digit;
       if (text !== undefined) payload.text = text;
       const res = await fetch('/cmd', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
+        headers: Object.assign({'Content-Type': 'application/json'}, authHeaders()),
         body: JSON.stringify(payload)
       });
       const data = await res.json();
@@ -194,9 +237,10 @@ const REMOTE_HTML = `<!doctype html>
     try { recognition.start(); } catch (error) { document.getElementById('log').textContent = 'Could not start voice search. Check microphone permission.'; }
   }
   async function downloadTvBackup() {
-    const room = roomEl.value.trim() || 'default';
+    const room = roomEl.value.trim();
+    if (!room) { document.getElementById('log').textContent = 'Enter the bridge pairing code first.'; return; }
     try {
-      const res = await fetch('/state?room=' + encodeURIComponent(room));
+      const res = await fetch('/state?room=' + encodeURIComponent(room), {headers: authHeaders()});
       const data = await res.json();
       if (!res.ok || !data.payload) throw new Error(data.error || 'No TV backup synced yet');
       const blob = new Blob([JSON.stringify(data.payload, null, 2)], {type:'application/json'});
@@ -213,9 +257,10 @@ const REMOTE_HTML = `<!doctype html>
     try {
       const raw = await file.text();
       const payload = JSON.parse(raw);
-      const room = roomEl.value.trim() || 'default';
+      const room = roomEl.value.trim();
+      if (!room) throw new Error('Enter the bridge pairing code first.');
       const res = await fetch('/state?room=' + encodeURIComponent(room), {
-        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
+        method:'POST', headers:Object.assign({'Content-Type':'application/json'}, authHeaders()), body:JSON.stringify(payload)
       });
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error || 'Upload failed');
@@ -228,7 +273,12 @@ const REMOTE_HTML = `<!doctype html>
 </html>`;
 
 const server = http.createServer((req, res) => {
-  setCors(res);
+  const corsAllowed = setCors(req, res);
+  if (!corsAllowed) {
+    res.writeHead(403, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ ok: false, error: "Origin is not allowed. Add it to ASHIKA_ALLOWED_ORIGINS if needed." }));
+    return;
+  }
   if (req.method === "OPTIONS") {
     res.writeHead(204);
     res.end();
@@ -244,13 +294,23 @@ const server = http.createServer((req, res) => {
   }
 
   if (req.method === "GET" && parsed.pathname === "/health") {
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ok: true, rooms: rooms.size }));
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(JSON.stringify({ ok: true }));
     return;
   }
 
+  if ((parsed.pathname === "/state" && (req.method === "GET" || req.method === "POST")) ||
+      (parsed.pathname === "/cmd" && req.method === "POST") ||
+      (parsed.pathname === "/events" && req.method === "GET")) {
+    const eventStream = parsed.pathname === "/events";
+    if (!isAuthorized(req, parsed, eventStream)) {
+      unauthorized(res);
+      return;
+    }
+  }
+
   if (parsed.pathname === "/state" && req.method === "GET") {
-    const roomId = String(parsed.searchParams.get("room") || "default").slice(0, 24);
+    const roomId = String(parsed.searchParams.get("room") || "").slice(0, 128);
     const state = syncStates.get(roomId);
     res.writeHead(state ? 200 : 404, { "Content-Type": "application/json" });
     res.end(JSON.stringify(state ? { ok: true, updatedAt: state.updatedAt, payload: state.payload } : { ok: false, error: "No synced backup for this room yet." }));
@@ -258,7 +318,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (parsed.pathname === "/state" && req.method === "POST") {
-    const roomId = String(parsed.searchParams.get("room") || "default").slice(0, 24);
+    const roomId = String(parsed.searchParams.get("room") || "").slice(0, 128);
     let body = "";
     req.on("data", (chunk) => {
       body += chunk;
@@ -280,7 +340,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (req.method === "GET" && parsed.pathname === "/events") {
-    const roomId = parsed.searchParams.get("room") || "default";
+    const roomId = String(parsed.searchParams.get("room") || "").slice(0, 128);
     const clients = getRoom(roomId);
     res.writeHead(200, {
       "Content-Type": "text/event-stream",
@@ -320,7 +380,7 @@ const server = http.createServer((req, res) => {
         const payload = { action };
         if (action === "DIGIT") payload.digit = String(data.digit || "0").slice(0, 1);
         if (data.text) payload.text = String(data.text).slice(0, 500);
-        const clients = getRoom(data.room || "default");
+        const clients = getRoom(data.room || "");
         const msg = `data: ${JSON.stringify(payload)}\n\n`;
         let delivered = 0;
         for (const client of clients) {
@@ -342,6 +402,8 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log("Ashika LAN Phone Remote Bridge listening:");
+  console.log("Pairing code (keep private): " + pairingToken);
+  console.log("Enter this code in the TV Settings and scan its QR code on your phone.");
   console.log(`  Local: http://localhost:${PORT}/`);
   for (const ip of getLanIps()) {
     console.log(`  Wi-Fi: http://${ip}:${PORT}/`);
