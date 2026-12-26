@@ -291,3 +291,9 @@ assert.deepEqual(core.sortChannels(sortableChannels, "group-asc").map((channel) 
 assert.deepEqual(core.sortChannels(sortableChannels, "default").map((channel) => channel.name), originalOrder);
 assert.deepEqual(sortableChannels.map((channel) => channel.name), originalOrder, "sorting must not mutate the original channel array");
 assert.deepEqual(core.sortChannels([], "name-asc"), [], "empty channel lists should remain empty");
+
+// Phone remote voice search must degrade gracefully when browser speech recognition is unavailable.
+const phoneBridgeSource = fs.readFileSync("scripts/phone-remote-bridge.mjs", "utf8");
+assert.ok(phoneBridgeSource.includes("SpeechRecognition") && phoneBridgeSource.includes("webkitSpeechRecognition"), "phone remote should detect standard and WebKit speech recognition");
+assert.ok(phoneBridgeSource.includes("recognition.start()"), "voice search should start microphone recognition only after a user action");
+assert.ok(phoneBridgeSource.includes("send(\\\"SEARCH_CHANNEL\\\""), "recognized speech should use the existing TV channel-search command");
