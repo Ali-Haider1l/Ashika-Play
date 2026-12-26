@@ -746,43 +746,9 @@
           <p class="notice">Cleans stale EPG caches and channel thumbnails while keeping Favorites, Speed-Dials, Custom Names, PIN &amp; Alarms safe.</p>
         </section>
 
-        <section class="settings-card">
-          <h2>Anti-Buffer Guard, Audio &amp; Visual HUD</h2>
-          <p class="notice">Fixes 15-second channel freezes via buffer-gap jumping, live-edge snap, automatic quality downshift, Safe Web Audio loudness normalization, floating clock &amp; TV OSD themes.</p>
-          <div class="tool-row">
-            <button id="anti-buffer-btn" class="control selected" type="button">ANTI-BUFFER: ON</button>
-            <button id="live-guard-btn" class="control selected" type="button">LIVE EDGE GUARD: ON</button>
-            <button id="audio-norm-btn" class="control" type="button">LOUDNESS NORM: OFF</button>
-            <button id="voice-boost-btn" class="control" type="button">VOICE BOOST: OFF</button>
-          </div>
-          <div class="field-row">
-            <label class="field">
-              <span>TV OSD Theme Accent</span>
-              <select id="theme-select">
-                <option value="crimson" selected>Crimson Studio (Default)</option>
-                <option value="oled">Midnight OLED Cyan</option>
-                <option value="emerald">Emerald Pitch</option>
-                <option value="gold">Royal Gold</option>
-              </select>
-            </label>
-            <div class="tool-row" style="margin-top:16px">
-              <button id="corner-clock-btn" class="control" type="button">STAGE CLOCK: OFF</button>
-              <button id="ticker-toggle-btn" class="control selected" type="button">RADAR TICKER: ON</button>
-            </div>
-          </div>
-          <p id="enhancements-status" class="notice">Watermark "Ashika Jahan Mira" active on every channel and video.</p>
-        </section>
+        
 
-        <section class="settings-card">
-          <h2>TV Storage &amp; Cache Inspector</h2>
-          <pre id="storage-summary" class="diag-box">Calculating storage…</pre>
-          <div class="tool-row">
-            <button id="storage-refresh-btn" class="control" type="button">REFRESH</button>
-            <button id="storage-clear-snaps-btn" class="control" type="button">CLEAR SNAPSHOTS</button>
-            <button id="storage-compact-btn" class="control primary" type="button">COMPACT &amp; CLEAN CACHE</button>
-          </div>
-          <p class="notice">Cleans stale EPG caches and channel thumbnails while keeping Favorites, Speed-Dials, Custom Names, PIN &amp; Alarms safe.</p>
-        </section>
+        
 
         <section class="settings-card settings-wide">
           <h2>Backup, Restore &amp; Watched Progress</h2>
@@ -926,17 +892,7 @@
     </div>
   </div>
 
-  <div id="share-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Instant QR Stream Share">
-    <div class="modal-card modal-share">
-      <div class="modal-head">
-        <h2>Instant Guest QR Stream Share</h2>
-        <button id="share-close-btn" class="control" type="button">✕ CLOSE</button>
-      </div>
-      <p id="share-qr-title" class="notice">Scan with your phone camera to open this stream instantly.</p>
-      <div id="share-qr-box" class="share-qr-box" aria-label="QR Code for active stream"></div>
-      <p id="share-qr-url" class="share-qr-url mono"></p>
-    </div>
-  </div>
+  
 
   <aside id="remote-drawer" class="remote-drawer" hidden aria-label="On-screen universal remote">
     <div class="remote-head">
@@ -1021,6 +977,7 @@
     <span>U: Remote</span>
   </footer>
 
+  <script src="webOSTV.js"></script>
   <script src="episodes-data.js"></script>
   <script src="episodes-s2-yt-data.js"></script>
   <script src="bdix-channels-data.js"></script>
