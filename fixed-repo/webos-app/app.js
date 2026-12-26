@@ -2063,7 +2063,7 @@
     var hintEl = $("bridge-qr-hint");
     var rawUrl = urlEl ? String(urlEl.value || "").trim().replace(/\/+$/, "") : "";
     var room = codeEl ? String(codeEl.value || "").trim() : "";
-    var pairing = room ? ("?room=" + encodeURIComponent(room) + "&token=" + encodeURIComponent(room)) : "";
+    var pairing = room ? ("?token=" + encodeURIComponent(room)) : "";
     var target = /^https?:\/\//i.test(rawUrl)
       ? (rawUrl + (pairing ? ("/" + pairing) : ""))
       : ("http://192.168.1.50:8787" + (pairing ? ("/" + pairing) : ""));
