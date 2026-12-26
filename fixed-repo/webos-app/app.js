@@ -4338,7 +4338,7 @@
           var rKey = favKey(rc);
           if (rKey === key) {
             if (!showHiddenMode && hiddenChannels[rKey]) break;
-            if (search && chDisplayName(rc).toLowerCase().indexOf(search) === -1) break;
+            if (search && !(core.matchesChannelSearch(rc, search) || chDisplayName(rc).toLowerCase().indexOf(search) >= 0)) break;
             items.push({ index: j, ch: rc, isDead: !!deadChannelMap[rKey] });
             break;
           }
@@ -4363,7 +4363,7 @@
       } else if (group && ch.group !== group) {
         continue;
       }
-      if (search && chDisplayName(ch).toLowerCase().indexOf(search) === -1) continue;
+      if (search && !(core.matchesChannelSearch(ch, search) || chDisplayName(ch).toLowerCase().indexOf(search) >= 0)) continue;
       var isDead = !!deadChannelMap[k];
       if (hideDeadChannels && isDead) continue;
       items.push({ index: i, ch: ch, isDead: isDead });
