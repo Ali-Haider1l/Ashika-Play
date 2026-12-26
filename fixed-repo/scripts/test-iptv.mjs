@@ -211,7 +211,7 @@ assert.ok(bundledEpg && typeof bundledEpg === "object", "bundled EPG map must be
 const seenChannelUrls = new Set();
 for (const channel of bundledChannels) {
   assert.ok(channel && typeof channel.name === "string" && channel.name.trim(), "every channel needs a name");
-  assert.match(channel.url || "", /^https?:\\/\\//i, "every channel needs an HTTP(S) URL");
+  assert.ok(channel.url && (channel.url.indexOf("http://") === 0 || channel.url.indexOf("https://") === 0), "every channel needs an HTTP(S) URL");
   assert.ok(!seenChannelUrls.has(channel.url), "duplicate channel URL: " + channel.url);
   seenChannelUrls.add(channel.url);
 }
