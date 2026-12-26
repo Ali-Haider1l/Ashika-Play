@@ -1,0 +1,208 @@
+{
+  "enabled": true,
+  "intervalHours": 12,
+  "channelUrls": [
+    "https://raw.githubusercontent.com/saeidrahmanbd/BDIX-IPTV/main/IPTV-Playlist.m3u"
+  ],
+  "epgUrls": [
+    "https://raw.githubusercontent.com/saeidrahmanbd/BDIX-IPTV/main/epg/epg.xml",
+    "https://www.open-epg.com/files/pakistan.xml.gz",
+    "https://epgshare01.online/epgshare01/epg_ripper_ASIANTELEVISION1.xml.gz",
+    "https://epg.lat/files/in.xml.gz",
+    "https://www.open-epg.com/files/india.xml.gz",
+    "https://broadcastatlas.com/guide.xml.gz",
+    "https://epg.kanya.io/us/guide.xml.gz",
+    "https://epgshare01.online/epgshare01/epg_ripper_IN1.xml.gz",
+    "https://epgshare01.online/epgshare01/epg_ripper_IN4.xml.gz",
+    "https://epgshare01.online/epgshare01/epg_ripper_UK1.xml.gz",
+    "https://epgshare01.online/epgshare01/epg_ripper_US2.xml.gz",
+    "https://epgshare01.online/epgshare01/epg_ripper_AU1.xml.gz",
+    "https://epgshare01.online/epgshare01/epg_ripper_SG1.xml.gz",
+    "https://epgshare01.online/epgshare01/epg_ripper_MY1.xml.gz",
+    "https://epgshare01.online/epgshare01/epg_ripper_TR1.xml.gz",
+    "https://epgshare01.online/epgshare01/epg_ripper_FR1.xml.gz",
+    "https://epgshare01.online/epgshare01/epg_ripper_IT1.xml.gz",
+    "https://epgshare01.online/epgshare01/epg_ripper_ES1.xml.gz",
+    "https://epgshare01.online/epgshare01/epg_ripper_RO1.xml.gz",
+    "https://epgshare01.online/epgshare01/epg_ripper_PL1.xml.gz",
+    "https://epgshare01.online/epgshare01/epg_ripper_UA1.xml.gz",
+    "https://epgshare01.online/epgshare01/epg_ripper_CO1.xml.gz",
+    "https://epgshare01.online/epgshare01/epg_ripper_WHALETVPLUS1.xml.gz"
+  ],
+  "lastRunAt": "2026-12-26T05:35:54.574Z",
+  "lastStatus": "ok",
+  "lastSummary": "Updated 1472 HLS channels & 439 EPG guides (780/1472 rows covered).",
+  "lastChannelCount": 1472,
+  "lastEpgCount": 439,
+  "lastCoveredRows": 780,
+  "lastSources": [
+    {
+      "url": "https://raw.githubusercontent.com/saeidrahmanbd/BDIX-IPTV/main/IPTV-Playlist.m3u",
+      "kind": "channels",
+      "ok": true,
+      "count": 1472,
+      "ms": 374
+    },
+    {
+      "url": "https://raw.githubusercontent.com/saeidrahmanbd/BDIX-IPTV/main/epg/epg.xml",
+      "kind": "epg",
+      "ok": true,
+      "count": 349,
+      "ms": 3252
+    },
+    {
+      "url": "https://www.open-epg.com/files/pakistan.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 2,
+      "ms": 1243
+    },
+    {
+      "url": "https://epgshare01.online/epgshare01/epg_ripper_ASIANTELEVISION1.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 3,
+      "ms": 100
+    },
+    {
+      "url": "https://epg.lat/files/in.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 7,
+      "ms": 4439
+    },
+    {
+      "url": "https://www.open-epg.com/files/india.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 8,
+      "ms": 2856
+    },
+    {
+      "url": "https://broadcastatlas.com/guide.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 29,
+      "ms": 2117
+    },
+    {
+      "url": "https://epg.kanya.io/us/guide.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 7,
+      "ms": 626
+    },
+    {
+      "url": "https://epgshare01.online/epgshare01/epg_ripper_IN1.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 0,
+      "ms": 983
+    },
+    {
+      "url": "https://epgshare01.online/epgshare01/epg_ripper_IN4.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 3,
+      "ms": 234
+    },
+    {
+      "url": "https://epgshare01.online/epgshare01/epg_ripper_UK1.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 2,
+      "ms": 371
+    },
+    {
+      "url": "https://epgshare01.online/epgshare01/epg_ripper_US2.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 2,
+      "ms": 1465
+    },
+    {
+      "url": "https://epgshare01.online/epgshare01/epg_ripper_AU1.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 3,
+      "ms": 618
+    },
+    {
+      "url": "https://epgshare01.online/epgshare01/epg_ripper_SG1.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 1,
+      "ms": 144
+    },
+    {
+      "url": "https://epgshare01.online/epgshare01/epg_ripper_MY1.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 1,
+      "ms": 127
+    },
+    {
+      "url": "https://epgshare01.online/epgshare01/epg_ripper_TR1.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 5,
+      "ms": 51
+    },
+    {
+      "url": "https://epgshare01.online/epgshare01/epg_ripper_FR1.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 1,
+      "ms": 388
+    },
+    {
+      "url": "https://epgshare01.online/epgshare01/epg_ripper_IT1.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 1,
+      "ms": 179
+    },
+    {
+      "url": "https://epgshare01.online/epgshare01/epg_ripper_ES1.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 1,
+      "ms": 236
+    },
+    {
+      "url": "https://epgshare01.online/epgshare01/epg_ripper_RO1.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 1,
+      "ms": 252
+    },
+    {
+      "url": "https://epgshare01.online/epgshare01/epg_ripper_PL1.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 0,
+      "ms": 2504
+    },
+    {
+      "url": "https://epgshare01.online/epgshare01/epg_ripper_UA1.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 5,
+      "ms": 506
+    },
+    {
+      "url": "https://epgshare01.online/epgshare01/epg_ripper_CO1.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 1,
+      "ms": 102
+    },
+    {
+      "url": "https://epgshare01.online/epgshare01/epg_ripper_WHALETVPLUS1.xml.gz",
+      "kind": "epg",
+      "ok": true,
+      "count": 7,
+      "ms": 88
+    }
+  ]
+}

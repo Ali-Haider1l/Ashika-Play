@@ -41,6 +41,12 @@ export type RemoteActionType =
   | 'DIMMER'
   | 'PICTURE'
   | 'OVERSCAN'
+  | 'AD_BREAK'
+  | 'DUAL_PIP'
+  | 'STATS_HUD'
+  | 'SHARE_QR'
+  | 'NORMALIZER'
+  | 'CORNER_CLOCK'
   | 'DIGIT';
 
 interface UniversalRemoteProps {
@@ -291,6 +297,50 @@ export function UniversalRemote({
           className="h-8 rounded-lg bg-[#1c2533] border border-[#2f3b4d] text-[10px] font-semibold text-[#cbd5e1] hover:border-[#d5a34a] cursor-pointer"
         >
           Safe
+        </button>
+      </div>
+      <div className="grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          onClick={() => onCommand('AD_BREAK')}
+          className="h-8 rounded-lg bg-[#1c2533] border border-[#2f3b4d] text-[10px] font-semibold text-[#f59e0b] hover:border-[#d5a34a] cursor-pointer"
+        >
+          Ad Break (T)
+        </button>
+        <button
+          type="button"
+          onClick={() => onCommand('DUAL_PIP')}
+          className="h-8 rounded-lg bg-[#1c2533] border border-[#2f3b4d] text-[10px] font-semibold text-[#8fd3ff] hover:border-[#d5a34a] cursor-pointer"
+        >
+          Dual PiP (W)
+        </button>
+        <button
+          type="button"
+          onClick={() => onCommand('STATS_HUD')}
+          className="h-8 rounded-lg bg-[#1c2533] border border-[#2f3b4d] text-[10px] font-semibold text-[#cbd5e1] hover:border-[#d5a34a] cursor-pointer"
+        >
+          Stats (H)
+        </button>
+        <button
+          type="button"
+          onClick={() => onCommand('SHARE_QR')}
+          className="h-8 rounded-lg bg-[#1c2533] border border-[#2f3b4d] text-[10px] font-semibold text-[#cbd5e1] hover:border-[#d5a34a] cursor-pointer"
+        >
+          Share QR (Q)
+        </button>
+        <button
+          type="button"
+          onClick={() => onCommand('NORMALIZER')}
+          className="h-8 rounded-lg bg-[#1c2533] border border-[#2f3b4d] text-[10px] font-semibold text-[#4ade80] hover:border-[#d5a34a] cursor-pointer"
+        >
+          Norm (X)
+        </button>
+        <button
+          type="button"
+          onClick={() => onCommand('CORNER_CLOCK')}
+          className="h-8 rounded-lg bg-[#1c2533] border border-[#2f3b4d] text-[10px] font-semibold text-[#e5c47c] hover:border-[#d5a34a] cursor-pointer"
+        >
+          Clock (C)
         </button>
       </div>
 

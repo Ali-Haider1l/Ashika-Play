@@ -8,9 +8,15 @@
   "use strict";
 
   function attr(line, name) {
-    var re = new RegExp("(?:^|\\s)" + name + '="([^"]*)"', "i");
-    var match = line.match(re);
-    return match ? match[1].trim() : "";
+    var reDouble = new RegExp("(?:^|\\s)" + name + '="([^"]*)"', "i");
+    var m = line.match(reDouble);
+    if (m) return m[1].trim();
+    var reSingle = new RegExp("(?:^|\\s)" + name + "='([^']*)'", "i");
+    m = line.match(reSingle);
+    if (m) return m[1].trim();
+    var reBare = new RegExp("(?:^|\\s)" + name + '=([^\\s,"]+)', "i");
+    m = line.match(reBare);
+    return m ? m[1].trim() : "";
   }
 
   function escapeAttr(value) {
@@ -18,16 +24,63 @@
   }
 
   function findExtInfComma(line) {
-    var inQuotes = false;
+    var inDouble = false;
+    var inSingle = false;
     for (var i = 0; i < line.length; i++) {
       var ch = line.charAt(i);
-      if (ch === '"') {
-        inQuotes = !inQuotes;
-      } else if (ch === "," && !inQuotes) {
+      if (ch === '"' && !inSingle) {
+        inDouble = !inDouble;
+      } else if (ch === "'" && !inDouble) {
+        inSingle = !inSingle;
+      } else if (ch === "," && !inDouble && !inSingle) {
         return i;
       }
     }
     return -1;
+  }
+
+  function normalizePlaylistUrl(rawUrl) {
+    var url = String(rawUrl || "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+    url = url.replace(/^["'<]+|["'>]+$/g, "").trim();
+    if (!url) return "";
+    if (!/^https?:\/\//i.test(url)) {
+      if (/^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(url)) {
+        url = "https://" + url;
+      } else {
+        return url;
+      }
+    }
+    // GitHub blob page -> raw file
+    var ghBlob = url.match(/^https?:\/\/github\.com\/([^\/]+)\/([^\/]+)\/blob\/(.+)$/i);
+    if (ghBlob) {
+      return "https://raw.githubusercontent.com/" + ghBlob[1] + "/" + ghBlob[2] + "/" + ghBlob[3];
+    }
+    // GitHub gist page -> raw
+    var ghGist = url.match(/^https?:\/\/gist\.github\.com\/([^\/]+)\/([a-f0-9]+)\/?$/i);
+    if (ghGist) {
+      return "https://gist.githubusercontent.com/" + ghGist[1] + "/" + ghGist[2] + "/raw";
+    }
+    // Pastebin page -> raw
+    var pb = url.match(/^https?:\/\/(?:www\.)?pastebin\.com\/([A-Za-z0-9]+)\/?$/i);
+    if (pb && pb[1].toLowerCase() !== "raw") {
+      return "https://pastebin.com/raw/" + pb[1];
+    }
+    // Google Drive file share -> direct download
+    var gd = url.match(/^https?:\/\/drive\.google\.com\/file\/d\/([^\/?#]+)/i);
+    if (gd) {
+      return "https://drive.google.com/uc?export=download&id=" + gd[1];
+    }
+    // Dropbox share link -> force direct download
+    if (/^https?:\/\/(?:www\.)?dropbox\.com\//i.test(url)) {
+      if (/[?&]dl=0\b/i.test(url)) return url.replace(/([?&])dl=0\b/i, "$1dl=1");
+      if (!/[?&]dl=1\b/i.test(url)) return url + (url.indexOf("?") >= 0 ? "&dl=1" : "?dl=1");
+    }
+    return url;
+  }
+
+  function isHlsMediaPlaylist(text) {
+    var s = String(text || "");
+    return /#EXT-X-TARGETDURATION|#EXT-X-STREAM-INF|#EXT-X-MEDIA-SEQUENCE/i.test(s);
   }
 
   function stripQuery(url) {
@@ -47,9 +100,28 @@
     return 0;
   }
 
+  function channelNameFromUrl(url, index) {
+    try {
+      var clean = stripQuery(url).replace(/\/+$/, "");
+      var parts = clean.split("/");
+      var last = parts[parts.length - 1] || "";
+      last = last.replace(/\.(m3u8?|ts|mp4)$/i, "").replace(/[_-]+/g, " ").trim();
+      if (last && last.toLowerCase() !== "index" && last.toLowerCase() !== "master" && last.toLowerCase() !== "playlist") {
+        return last;
+      }
+      if (parts.length >= 2 && parts[parts.length - 2]) {
+        return parts[parts.length - 2].replace(/[_-]+/g, " ");
+      }
+    } catch (e) {}
+    return "Channel " + (index + 1);
+  }
+
   function parseM3U(text) {
     if (typeof text !== "string") {
       throw new TypeError("Playlist must be text");
+    }
+    if (isHlsMediaPlaylist(text)) {
+      return [];
     }
     var lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
     var pending = null;
@@ -80,8 +152,8 @@
 
       if (line.charAt(0) === "#") continue;
 
-      if (pending) {
-        if (/^https?:\/\/\S+$/i.test(line)) {
+      if (/^https?:\/\/\S+$/i.test(line)) {
+        if (pending) {
           items.push({
             id: String(items.length + 1),
             name: pending.name,
@@ -90,7 +162,18 @@
             tvgId: pending.tvgId,
             url: line
           });
+          pending = null;
+        } else {
+          items.push({
+            id: String(items.length + 1),
+            name: channelNameFromUrl(line, items.length),
+            group: "Imported",
+            logo: "",
+            tvgId: "",
+            url: line
+          });
         }
+      } else {
         pending = null;
       }
     }
@@ -251,10 +334,136 @@
     return (h >>> 0).toString(16);
   }
 
+  function resolveRelativeUrl(baseUrl, rel) {
+    var target = String(rel || "").trim();
+    if (!target) return "";
+    if (/^https?:\/\//i.test(target)) return target;
+    var base = String(baseUrl || "").trim();
+    if (!base) return target;
+    var m = base.match(/^(https?:\/\/[^\/?#]+)(\/[^?#]*)?/i);
+    if (!m) return target;
+    var origin = m[1];
+    var basePath = m[2] || "/";
+    if (target.charAt(0) === "/") return origin + target;
+    var dir = basePath.slice(0, basePath.lastIndexOf("/") + 1);
+    var suffixIdx = target.search(/[?#]/);
+    var relPath = suffixIdx >= 0 ? target.slice(0, suffixIdx) : target;
+    var suffix = suffixIdx >= 0 ? target.slice(suffixIdx) : "";
+    var rawParts = (dir + relPath).split("/");
+    var stack = [];
+    for (var i = 0; i < rawParts.length; i++) {
+      var seg = rawParts[i];
+      if (!seg || seg === ".") continue;
+      if (seg === "..") {
+        if (stack.length > 0) stack.pop();
+      } else {
+        stack.push(seg);
+      }
+    }
+    return origin + "/" + stack.join("/") + suffix;
+  }
+
+  function parseHlsVariants(text, baseUrl) {
+    var lines = String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/);
+    var found = [];
+    var seenLabel = {};
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (line.indexOf("#EXT-X-STREAM-INF:") === 0) {
+        var bwMatch = line.match(/BANDWIDTH=(\d+)/i);
+        var resMatch = line.match(/RESOLUTION=(\d+)x(\d+)/i);
+        var bw = bwMatch ? parseInt(bwMatch[1], 10) : 0;
+        var width = resMatch ? parseInt(resMatch[1], 10) : 0;
+        var height = resMatch ? parseInt(resMatch[2], 10) : 0;
+        var nextUrl = "";
+        for (var j = i + 1; j < lines.length; j++) {
+          var cand = lines[j].trim();
+          if (!cand) continue;
+          if (cand.charAt(0) === "#") continue;
+          nextUrl = resolveRelativeUrl(baseUrl, cand);
+          i = j;
+          break;
+        }
+        if (nextUrl && /^https?:\/\//i.test(nextUrl)) {
+          var label = height > 0 ? (height + "p") : (bw > 0 ? (Math.round(bw / 1000) + "k") : ("Alt " + (found.length + 1)));
+          if (!seenLabel[label]) {
+            seenLabel[label] = true;
+            found.push({
+              label: label,
+              height: height,
+              width: width,
+              bandwidth: bw,
+              url: nextUrl
+            });
+          }
+        }
+      }
+    }
+    found.sort(function (a, b) {
+      if (b.height !== a.height) return b.height - a.height;
+      return b.bandwidth - a.bandwidth;
+    });
+    return found;
+  }
+
+  function isYouTubeUrl(url) {
+    return /^https?:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be|youtube-nocookie\.com)\//i.test(String(url || "").trim());
+  }
+
+  function extractYouTubePlaylistId(url) {
+    var s = String(url || "").trim();
+    if (!isYouTubeUrl(s)) return "";
+    var m = s.match(/[?&]list=([A-Za-z0-9_-]{10,})/i);
+    return m ? m[1] : "";
+  }
+
+  function extractYouTubeVideoId(url) {
+    var s = String(url || "").trim();
+    if (!isYouTubeUrl(s)) return "";
+    var m = s.match(/(?:youtu\.be\/|\/embed\/|\/shorts\/|\/live\/|[?&]v=)([A-Za-z0-9_-]{11})(?:[?&#\/]|$)/i);
+    if (m && m[1] !== "videoseries") return m[1];
+    return "";
+  }
+
+  function buildYouTubeEmbedUrl(id, isPlaylist) {
+    var clean = String(id || "").trim();
+    if (!clean) return "";
+    if (isPlaylist) {
+      return "https://www.youtube.com/embed/videoseries?list=" + encodeURIComponent(clean) + "&autoplay=1&rel=0&playsinline=1";
+    }
+    return "https://www.youtube.com/embed/" + encodeURIComponent(clean) + "?autoplay=1&rel=0&playsinline=1";
+  }
+
+  function resolveYouTubeEmbedUrl(url) {
+    var vid = extractYouTubeVideoId(url);
+    if (vid) return buildYouTubeEmbedUrl(vid, false);
+    var pid = extractYouTubePlaylistId(url);
+    if (pid) return buildYouTubeEmbedUrl(pid, true);
+    return "";
+  }
+
+  function buildYouTubeWatchUrl(url) {
+    var vid = extractYouTubeVideoId(url);
+    if (vid) return "https://www.youtube.com/watch?v=" + encodeURIComponent(vid);
+    var pid = extractYouTubePlaylistId(url);
+    if (pid) return "https://www.youtube.com/playlist?list=" + encodeURIComponent(pid);
+    return String(url || "").trim();
+  }
+
   return {
     parseM3U: parseM3U,
     buildM3U: buildM3U,
     stripQuery: stripQuery,
+    normalizePlaylistUrl: normalizePlaylistUrl,
+    isHlsMediaPlaylist: isHlsMediaPlaylist,
+    channelNameFromUrl: channelNameFromUrl,
+    parseHlsVariants: parseHlsVariants,
+    isYouTubeUrl: isYouTubeUrl,
+    extractYouTubePlaylistId: extractYouTubePlaylistId,
+    extractYouTubeVideoId: extractYouTubeVideoId,
+    buildYouTubeEmbedUrl: buildYouTubeEmbedUrl,
+    resolveYouTubeEmbedUrl: resolveYouTubeEmbedUrl,
+    buildYouTubeWatchUrl: buildYouTubeWatchUrl,
     compareSemver: compareSemver,
     parseXmltv: parseXmltv,
     getNowNext: getNowNext,

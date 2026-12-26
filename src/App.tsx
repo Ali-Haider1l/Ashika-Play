@@ -93,11 +93,12 @@ export default function App() {
 
   const combinedChannels = useMemo(() => {
     if (!state) return [];
+    const bdix = state.bdixChannels || [];
     const builtIn = episodesToChannels(state.episodes);
     const custom = parseM3U(extraM3u);
-    const seen = new Set(builtIn.map((c) => stripQuery(c.url)));
-    const merged = [...builtIn];
-    for (const ch of custom) {
+    const seen = new Set<string>();
+    const merged = [];
+    for (const ch of [...bdix, ...builtIn, ...custom]) {
       const key = stripQuery(ch.url);
       if (!seen.has(key)) {
         merged.push(ch);
@@ -197,7 +198,7 @@ export default function App() {
         const errBody = await res.json().catch(() => ({}));
         throw new Error(errBody.error || `HTTP ${res.status}`);
       }
-      const filename = await downloadBlobFromResponse(res, 'com.ashika.salahuddin_1.5.4_all.ipk');
+      const filename = await downloadBlobFromResponse(res, 'com.ashika.salahuddin_2.0.0_all.ipk');
       showNotice(`Downloaded ${filename}. Install it with webOS Dev Manager or ares-install.`);
     } catch (err) {
       showNotice(err instanceof Error ? err.message : 'Failed to build IPK.');
@@ -256,17 +257,17 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0d1117] text-[#f3efe6]">
-      <header className="sticky top-0 z-30 h-16 px-6 lg:px-8 flex items-center justify-between gap-8 bg-[#0f141c]/95 backdrop-blur border-b border-[#1f2836]">
+    <div className="min-h-screen flex flex-col bg-[#090a0d] text-[#f5f6f8]">
+      <header className="sticky top-0 z-30 h-16 px-6 lg:px-8 flex items-center justify-between gap-8 bg-[#0d0f14]/95 backdrop-blur border-b border-white/10">
         <a
           href="#preview"
           onClick={(e) => {
             e.preventDefault();
             setActiveTab('preview');
           }}
-          className="text-base font-bold tracking-tight text-[#f3efe6] whitespace-nowrap shrink-0"
+          className="text-base font-bold tracking-tight text-[#f5f6f8] whitespace-nowrap shrink-0"
         >
-          Ashika webOS Studio
+          Ashika Channels Studio
         </a>
 
         <nav className="hidden md:flex items-center gap-7" aria-label="Primary navigation">
@@ -277,8 +278,8 @@ export default function App() {
               onClick={() => setActiveTab(item.id)}
               className={`py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === item.id
-                  ? 'border-[#d5a34a] text-[#f3efe6]'
-                  : 'border-transparent text-[#94a3b8] hover:text-[#f3efe6]'
+                  ? 'border-[#d81f56] text-white'
+                  : 'border-transparent text-[#9ba3b2] hover:text-white'
               }`}
             >
               {item.label}
@@ -291,7 +292,7 @@ export default function App() {
             type="button"
             onClick={() => handleDownloadIpk()}
             disabled={buildingIpk || !state}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-[#d5a34a] text-[#14100b] hover:bg-[#e3b65d] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-[#d81f56] text-white hover:bg-[#e92d65] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             <span>{buildingIpk ? 'Building…' : 'Download IPK'}</span>
@@ -342,7 +343,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#d5a34a] text-[#14100b] cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#d81f56] text-white hover:bg-[#e92d65] cursor-pointer"
             >
               Reload
             </button>
@@ -350,7 +351,9 @@ export default function App() {
         ) : activeTab === 'preview' ? (
           <TvPreview
             episodes={state.episodes}
+            s2Episodes={state.s2Episodes || []}
             channels={combinedChannels}
+            bdixEpg={state.bdixEpg || {}}
             favorites={favorites}
             onToggleFavorite={handleToggleFavorite}
             healthMap={healthMap}
@@ -368,6 +371,10 @@ export default function App() {
             extraM3u={extraM3u}
             onChangeExtraM3u={handleChangeExtraM3u}
             onDownloadM3u={handleDownloadM3u}
+            onAutoUpdateComplete={(bdixChannels, bdixEpg, summary) => {
+              setState((prev) => (prev ? { ...prev, bdixChannels, bdixEpg } : prev));
+              showNotice(summary);
+            }}
           />
         ) : activeTab === 'audit' ? (
           <AuditPanel
@@ -388,9 +395,9 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-[#1f2836] px-6 lg:px-8 py-4 text-xs text-[#7c899c]">
+      <footer className="border-t border-white/10 px-6 lg:px-8 py-4 text-xs text-[#8a93a3]">
         <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-4">
-          <span>Ashika Player · v{state?.appInfo.version || '1.5.4'} · LG webOS TV Package Builder</span>
+          <span>Ashika Channels · v{state?.appInfo.version || '2.0.0'} · LG webOS TV Package Builder</span>
           <a
             href="https://github.com/Ali-Haider1l/salahuddin-ayyubi-playlist"
             target="_blank"

@@ -57,8 +57,8 @@ export function sanitizeAppId(input?: string): string {
 }
 
 export function sanitizeVersion(input?: string): string {
-  const raw = (input || '1.5.4').trim();
-  return /^\d+\.\d+\.\d+$/.test(raw) ? raw : '1.5.4';
+  const raw = (input || '2.0.0').trim();
+  return /^\d+\.\d+\.\d+$/.test(raw) ? raw : '2.0.0';
 }
 
 export function buildM3uFromEpisodes(episodes: EpisodeRecord[], extraM3u?: string): string {
@@ -130,6 +130,9 @@ export function buildWebosIpk(fixedRepoDir: string, options: IpkBuildOptions = {
       'ep-artwork.js',
       'remote-control.js',
       'app.js',
+      'episodes-s2-yt-data.js',
+      'bdix-channels-data.js',
+      'bdix-epg-data.js',
       'version.json',
       'icon.svg',
       'icon.png',
@@ -152,8 +155,8 @@ export function buildWebosIpk(fixedRepoDir: string, options: IpkBuildOptions = {
       icon: 'icon.png',
       largeIcon: 'largeIcon.png',
       splashBackground: 'splashBackground.png',
-      iconColor: '#10151d',
-      bgColor: '#10151d',
+      iconColor: '#090a0d',
+      bgColor: '#090a0d',
       disableBackHistoryAPI: true,
       handlesRelaunch: true,
     };

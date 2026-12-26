@@ -1,11 +1,12 @@
 {
-  "version": "1.5.4",
-  "releaseDate": "2026-12-21",
-  "title": "Ashika Player v1.5.4",
+  "version": "2.0.0",
+  "releaseDate": "2026-12-25",
+  "title": "Ashika Channels v2.0.0 Final",
   "notes": [
-    "Fixed video missing on mini screen on LG webOS 5 (isolated video/iframe inside dedicated .video-stage and .iptv-stage with explicit absolute sizing and transparent active background for hardware video plane hole-punch)",
-    "Fixed fullscreen not returning to mini screen (switched to reliable CSS viewport fullscreen, removed duplicate native <video controls> fullscreen trap, added visible ✕ EXIT FULLSCREEN buttons, dynamic ⛶ FULL / ✕ MINI labels, and forced video plane repaint)",
-    "Retains Back button fix, Universal Remote search-box escape, and LG 32LM636BPTB 1280x720 tuning"
+    "Bundled BDIX-IPTV live playlist (1,472 HLS channels) & auto-updating 24h EPG from BDIX-IPTV epg.xml, open-epg Pakistan & India, ASIANTELEVISION1, epg.lat, iptv-org & epgshare01",
+    "LG Channels+ Fullscreen Translucent Guide Drawer, Auto-Hiding OSD HUD, 3h EPG Timeline Grid & Category Filters",
+    "Audio & Closed Captions Track Switcher, Audio-Only Screen-Off mode, Volume OSD, Quick Surf category pills & Pin Favs First",
+    "Stream Freeze Watchdog, Set Home startup pinning, Live Boot auto-play, Show Reminders & LAN Phone Remote Bridge"
   ],
   "downloadUrl": "https://github.com/Ali-Haider1l/salahuddin-ayyubi-playlist/releases/latest"
 }

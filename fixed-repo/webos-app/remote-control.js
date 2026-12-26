@@ -73,10 +73,10 @@
     if (key === 412 || key === 89 || name === "MediaRewind") {
       return { action: "REWIND" };
     }
-    if (key === 417 || key === 90 || name === "MediaFastForward") {
+    if (key === 417 || (key === 90 && name !== "z" && name !== "Z") || name === "MediaFastForward") {
       return { action: "FORWARD" };
     }
-    if (key === 413 || key === 86 || name === "MediaStop") {
+    if (key === 413 || (key === 86 && name !== "v" && name !== "V") || name === "MediaStop") {
       return { action: "STOP" };
     }
 
@@ -121,6 +121,11 @@
       return { action: "REMOTE_PANEL" };
     }
 
+    // Channel Recall / Last Channel
+    if (key === 459 || key === 460 || key === 10190 || (!isTextField && (name === "z" || name === "Z"))) {
+      return { action: "LAST_CHANNEL" };
+    }
+
     // Keyboard player shortcuts when not inside text inputs
     if (!isTextField) {
       if (name === " " || name === "k" || name === "K") return { action: "PLAY_PAUSE" };
@@ -133,6 +138,13 @@
       if (name === "d" || name === "D") return { action: "DIMMER" };
       if (name === "p" || name === "P") return { action: "PICTURE" };
       if (name === "e" || name === "E") return { action: "EPG" };
+      if (name === "v" || name === "V") return { action: "PIP" };
+      if (name === "t" || name === "T") return { action: "AD_BREAK" };
+      if (name === "w" || name === "W") return { action: "DUAL_PIP" };
+      if (name === "h" || name === "H") return { action: "STATS_HUD" };
+      if (name === "q" || name === "Q") return { action: "SHARE_QR" };
+      if (name === "x" || name === "X") return { action: "NORMALIZER" };
+      if (name === "c" || name === "C") return { action: "CORNER_CLOCK" };
     }
 
     // D-pad navigation (never trap universal remote inside single-line search/text boxes)

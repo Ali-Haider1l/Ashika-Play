@@ -1,13 +1,26 @@
-import { useMemo, useState } from 'react';
-import { Copy, Check, Download, Plus, RotateCcw, Trash2, Link2 } from 'lucide-react';
-import type { ChannelItem } from '../types';
-import { buildM3U, isIncompatibleStream, parseM3U } from '../utils/m3u';
+import { useEffect, useMemo, useState } from 'react';
+import { Copy, Check, Download, Plus, RotateCcw, Trash2, Link2, RefreshCw, CalendarClock } from 'lucide-react';
+import type { AutoUpdateConfig, ChannelItem } from '../types';
+import {
+  buildM3U,
+  channelDedupKey,
+  isHlsMediaPlaylist,
+  isIncompatibleStream,
+  normalizePlaylistUrl,
+  parseM3U,
+  stripQuery,
+} from '../utils/m3u';
 
 interface PlaylistEditorProps {
   builtInM3u: string;
   extraM3u: string;
   onChangeExtraM3u: (value: string) => void;
   onDownloadM3u: () => void;
+  onAutoUpdateComplete?: (
+    channels: ChannelItem[],
+    epg: Record<string, Array<[number, number, string]>>,
+    summary: string
+  ) => void;
 }
 
 export function PlaylistEditor({
@@ -15,7 +28,92 @@ export function PlaylistEditor({
   extraM3u,
   onChangeExtraM3u,
   onDownloadM3u,
+  onAutoUpdateComplete,
 }: PlaylistEditorProps) {
+  const [autoCfg, setAutoCfg] = useState<AutoUpdateConfig | null>(null);
+  const [channelUrlsText, setChannelUrlsText] = useState('');
+  const [epgUrlsText, setEpgUrlsText] = useState('');
+  const [savingAuto, setSavingAuto] = useState(false);
+  const [runningAuto, setRunningAuto] = useState(false);
+  const [autoNotice, setAutoNotice] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/auto-update/config')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cfg: AutoUpdateConfig | null) => {
+        if (!cancelled && cfg) {
+          setAutoCfg(cfg);
+          setChannelUrlsText((cfg.channelUrls || []).join('\n'));
+          setEpgUrlsText((cfg.epgUrls || []).join('\n'));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function saveAutoSettings(overrides?: Partial<Pick<AutoUpdateConfig, 'enabled' | 'intervalHours'>>) {
+    const channelUrls = channelUrlsText
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter((s) => /^https?:\/\//i.test(s));
+    const epgUrls = epgUrlsText
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter((s) => /^https?:\/\//i.test(s));
+    setSavingAuto(true);
+    try {
+      const res = await fetch('/api/auto-update/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          enabled: overrides?.enabled ?? autoCfg?.enabled ?? true,
+          intervalHours: overrides?.intervalHours ?? autoCfg?.intervalHours ?? 12,
+          channelUrls,
+          epgUrls,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      setAutoCfg(data);
+      setChannelUrlsText((data.channelUrls || []).join('\n'));
+      setEpgUrlsText((data.epgUrls || []).join('\n'));
+      setAutoNotice('Saved auto-update links and schedule.');
+      return data as AutoUpdateConfig;
+    } catch (err) {
+      setAutoNotice(err instanceof Error ? err.message : 'Could not save auto-update settings.');
+      return null;
+    } finally {
+      setSavingAuto(false);
+    }
+  }
+
+  async function runAutoUpdateNow() {
+    const saved = await saveAutoSettings();
+    if (!saved) return;
+    setRunningAuto(true);
+    setAutoNotice('Fetching channels & decompressing XMLTV/.xml.gz EPG feeds…');
+    try {
+      const res = await fetch('/api/auto-update/run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ updateChannels: true, updateEpg: true }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      setAutoCfg(data.config);
+      setAutoNotice(data.config?.lastSummary || 'Auto-update complete.');
+      if (onAutoUpdateComplete && Array.isArray(data.bdixChannels) && data.bdixEpg) {
+        onAutoUpdateComplete(data.bdixChannels, data.bdixEpg, data.config?.lastSummary || 'Updated');
+      }
+    } catch (err) {
+      setAutoNotice(err instanceof Error ? err.message : 'Auto-update failed.');
+    } finally {
+      setRunningAuto(false);
+    }
+  }
   const [importUrl, setImportUrl] = useState('');
   const [importing, setImporting] = useState(false);
   const [feedback, setFeedback] = useState<string>('');
@@ -38,27 +136,61 @@ export function PlaylistEditor({
   }, [builtInM3u, extraM3u]);
 
   async function handleImportUrl() {
-    const url = importUrl.trim();
-    if (!/^https?:\/\//i.test(url)) {
-      setFeedback('Enter a valid HTTP or HTTPS playlist URL.');
+    const normalized = normalizePlaylistUrl(importUrl);
+    if (!/^https?:\/\//i.test(normalized)) {
+      setFeedback('Enter a valid HTTP or HTTPS playlist URL (or GitHub/Dropbox/Pastebin link).');
       return;
     }
+    setImportUrl(normalized);
     setImporting(true);
-    setFeedback('Fetching external M3U playlist…');
+    setFeedback('Fetching external playlist…');
     try {
       const res = await fetch('/api/fetch-m3u', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url }),
+        body: JSON.stringify({ url: normalized }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-      const parsed = parseM3U(data.text || '');
-      if (!parsed.length) {
-        setFeedback('Fetched file contained no valid HTTP/HTTPS M3U entries.');
+      const resolvedUrl: string = data.resolvedUrl || normalized;
+      let parsed: ChannelItem[] = [];
+      if (data.isHlsStream || isHlsMediaPlaylist(data.text || '')) {
+        const cleanTail = stripQuery(resolvedUrl).split('/').filter(Boolean).pop() || 'Live Stream';
+        const streamName = cleanTail.replace(/\.m3u8?$/i, '').replace(/[_-]+/g, ' ').trim() || 'Live Stream';
+        parsed = [{
+          id: '1',
+          name: streamName,
+          group: 'Live Stream',
+          logo: '',
+          tvgId: '',
+          url: resolvedUrl,
+        }];
       } else {
-        onChangeExtraM3u(buildM3U(parsed));
-        setFeedback(`Imported ${parsed.length} channels. They will be bundled into your IPK download.`);
+        parsed = parseM3U(data.text || '');
+      }
+      if (!parsed.length) {
+        setFeedback('Fetched file contained no valid HTTP/HTTPS M3U entries or stream links.');
+      } else {
+        const existingKeys = new Set(extraChannels.map((ch) => channelDedupKey(ch.url)));
+        const merged = [...extraChannels];
+        let added = 0;
+        for (const ch of parsed) {
+          const key = channelDedupKey(ch.url);
+          if (!existingKeys.has(key)) {
+            merged.push(ch);
+            existingKeys.add(key);
+            added++;
+          }
+        }
+        onChangeExtraM3u(buildM3U(merged));
+        const label = data.isYouTube
+          ? `YouTube "${data.playlistTitle || 'Playlist'}"`
+          : 'playlist';
+        setFeedback(
+          added > 0
+            ? `Added ${added} item${added === 1 ? '' : 's'} from ${label} (${merged.length} custom total). Download IPK in Build & Code to bundle into your TV app.`
+            : `All ${parsed.length} items from this ${label} are already in your custom list.`
+        );
         setImportUrl('');
       }
     } catch (err) {
@@ -140,21 +272,140 @@ export function PlaylistEditor({
         </div>
       </div>
 
+      {/* Automatic Channels & EPG Updater */}
+      <section className="bg-[#141a23] border border-[#252e3b] rounded-xl p-5 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-[240px] flex-1">
+            <div className="flex items-center gap-2">
+              <CalendarClock className="w-4 h-4 text-[#d81f56]" />
+              <h2 className="text-sm font-semibold text-[#f3efe6]">
+                Auto-Update Channels &amp; EPG Guide
+              </h2>
+            </div>
+            <p className="text-xs text-[#94a3b8] mt-1">
+              Automatically downloads M3U playlists and XMLTV / <span className="font-mono">.xml.gz</span>{' '}
+              guides (including <span className="font-mono text-[#ff8fb1]">epg.lat/files/in.xml.gz</span>),
+              matches exact channels safely, and refreshes the bundled TV app feeds on a schedule.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <select
+              value={autoCfg?.intervalHours ?? 12}
+              onChange={(e) => {
+                const val = Number(e.target.value) as 0 | 6 | 12 | 24;
+                setAutoCfg((prev) => (prev ? { ...prev, intervalHours: val, enabled: val > 0 } : prev));
+              }}
+              aria-label="Auto-update interval"
+              className="px-2.5 py-2 text-xs bg-[#0d1117] border border-[#2a3444] rounded-lg text-[#f3efe6]"
+            >
+              <option value={0}>Schedule: Off</option>
+              <option value={6}>Every 6 hours</option>
+              <option value={12}>Every 12 hours</option>
+              <option value={24}>Every 24 hours</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => saveAutoSettings()}
+              disabled={savingAuto || runningAuto}
+              className="px-3.5 py-2 text-xs font-medium rounded-lg border border-[#2c3645] bg-[#1a222e] text-[#e2e8f0] hover:border-[#d81f56] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+            >
+              {savingAuto ? 'Saving…' : 'Save Links'}
+            </button>
+            <button
+              type="button"
+              onClick={runAutoUpdateNow}
+              disabled={runningAuto}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#d81f56] text-white hover:bg-[#e92d65] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${runningAuto ? 'animate-spin' : ''}`} />
+              <span>{runningAuto ? 'Updating…' : 'Update Now'}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <label className="block space-y-1.5">
+            <span className="text-xs font-medium text-[#cbd5e1]">
+              Channel Playlist M3U URL(s) (one per line)
+            </span>
+            <textarea
+              rows={3}
+              value={channelUrlsText}
+              onChange={(e) => setChannelUrlsText(e.target.value)}
+              placeholder="https://raw.githubusercontent.com/saeidrahmanbd/BDIX-IPTV/main/IPTV-Playlist.m3u"
+              className="w-full px-3 py-2 text-xs font-mono bg-[#0d1117] border border-[#2a3444] rounded-lg text-[#e2e8f0] resize-y"
+            />
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-xs font-medium text-[#cbd5e1]">
+              EPG XMLTV / .xml.gz URL(s) (one per line)
+            </span>
+            <textarea
+              rows={3}
+              value={epgUrlsText}
+              onChange={(e) => setEpgUrlsText(e.target.value)}
+              placeholder="https://epg.lat/files/in.xml.gz"
+              className="w-full px-3 py-2 text-xs font-mono bg-[#0d1117] border border-[#2a3444] rounded-lg text-[#e2e8f0] resize-y"
+            />
+          </label>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#94a3b8]">
+          <span className="text-[#ff8fb1]" role="status">
+            {autoNotice || autoCfg?.lastSummary || 'Loading auto-update configuration…'}
+          </span>
+          {autoCfg?.lastRunAt && (
+            <span className="tabular-nums text-[#8b98aa]">
+              Last run: {new Date(autoCfg.lastRunAt).toLocaleString()}
+            </span>
+          )}
+        </div>
+
+        {autoCfg && autoCfg.lastSources.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 pt-2 border-t border-[#1f2836]">
+            {autoCfg.lastSources.slice(0, 12).map((src, i) => (
+              <div
+                key={`${src.url}-${i}`}
+                className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-[#0d1117] border border-[#222b38] text-[11px]"
+              >
+                <span className="truncate font-mono text-[#cbd5e1]" title={src.url}>
+                  {src.url.replace(/^https?:\/\//i, '')}
+                </span>
+                <span
+                  className={`shrink-0 tabular-nums font-medium ${
+                    src.ok ? 'text-[#4ade80]' : 'text-[#f87171]'
+                  }`}
+                >
+                  {src.ok ? `${src.count} ${src.kind === 'channels' ? 'ch' : 'epg'}` : src.error || 'err'}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Add / Import custom IPTV channels */}
         <section className="bg-[#141a23] border border-[#252e3b] rounded-xl p-5 space-y-5">
           <div>
-            <h2 className="text-sm font-semibold text-[#f3efe6]">Import external M3U playlist</h2>
+            <h2 className="text-sm font-semibold text-[#f3efe6]">Import external M3U or YouTube playlist</h2>
             <p className="text-xs text-[#94a3b8] mt-1">
-              Fetches via the server so CORS-blocked playlist hosts still load cleanly.
+              Paste any M3U, <span className="font-mono">.m3u8</span>, GitHub/Pastebin link, or{' '}
+              <span className="text-[#f3efe6]">YouTube playlist / video URL</span> — fetched via the server to avoid CORS blocks.
             </p>
             <div className="flex gap-2 mt-3">
               <input
                 type="url"
                 value={importUrl}
                 onChange={(e) => setImportUrl(e.target.value)}
-                placeholder="https://example.com/channels.m3u8"
-                aria-label="External M3U playlist URL"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleImportUrl();
+                  }
+                }}
+                placeholder="M3U, .m3u8, GitHub link, or YouTube playlist URL"
+                aria-label="External M3U or YouTube playlist URL"
                 className="flex-1 min-w-0 px-3 py-2 text-xs bg-[#0d1117] border border-[#2a3444] rounded-lg text-[#f3efe6] placeholder:text-[#6f7c8f]"
               />
               <button

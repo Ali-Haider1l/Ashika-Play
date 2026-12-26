@@ -3,6 +3,9 @@ export interface EpisodeRecord {
   title: string;
   providerUrl: string;
   streamUrl: string;
+  artwork?: string;
+  subtitleUrl?: string;
+  subtitleLabel?: string;
 }
 
 export interface ChannelItem {
@@ -46,6 +49,9 @@ export interface StudioState {
   repoUrl: string;
   appInfo: AppInfoMeta;
   episodes: EpisodeRecord[];
+  s2Episodes?: EpisodeRecord[];
+  bdixChannels?: ChannelItem[];
+  bdixEpg?: Record<string, Array<[number, number, string]>>;
   playlistM3u: string;
   auditIssues: AuditIssue[];
   files: TrackedFileDiff[];
@@ -65,6 +71,29 @@ export interface ValidationCheckResult {
   name: string;
   ok: boolean;
   output: string;
+}
+
+export interface AutoUpdateSourceResult {
+  url: string;
+  kind: 'channels' | 'epg';
+  ok: boolean;
+  count: number;
+  error?: string;
+  ms: number;
+}
+
+export interface AutoUpdateConfig {
+  enabled: boolean;
+  intervalHours: 0 | 6 | 12 | 24;
+  channelUrls: string[];
+  epgUrls: string[];
+  lastRunAt: string | null;
+  lastStatus: 'idle' | 'ok' | 'partial' | 'error';
+  lastSummary: string;
+  lastChannelCount: number;
+  lastEpgCount: number;
+  lastCoveredRows: number;
+  lastSources: AutoUpdateSourceResult[];
 }
 
 export type ActiveTab = 'preview' | 'playlist' | 'audit' | 'build';

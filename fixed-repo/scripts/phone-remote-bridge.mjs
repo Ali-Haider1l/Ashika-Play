@@ -20,7 +20,9 @@ const ALLOWED_ACTIONS = new Set([
   "VOL_UP", "VOL_DOWN", "MUTE", "CH_UP", "CH_DOWN",
   "COLOR_RED", "COLOR_GREEN", "COLOR_YELLOW", "COLOR_BLUE",
   "MINI_GUIDE", "FULLSCREEN", "ASPECT", "SETTINGS",
-  "SKIP_INTRO", "DIMMER", "PICTURE", "EPG", "DIGIT"
+  "SKIP_INTRO", "DIMMER", "PICTURE", "EPG", "DIGIT",
+  "LAST_CHANNEL", "PIP", "AD_BREAK", "DUAL_PIP", "DUAL_SWAP",
+  "SEARCH_CHANNEL", "PLAY_URL"
 ]);
 
 function getLanIps() {
@@ -108,6 +110,17 @@ const REMOTE_HTML = `<!doctype html>
     <button onclick="send('FORWARD')">↷</button>
     <button onclick="send('STOP')">■</button>
   </div>
+  <div class="g4">
+    <button onclick="send('AD_BREAK')">AD 2m</button>
+    <button onclick="send('DUAL_PIP')">DUAL</button>
+    <button onclick="send('LAST_CHANNEL')">LAST</button>
+    <button onclick="send('PIP')">PIP</button>
+  </div>
+  <input id="tvText" placeholder="Search channel or paste YouTube / .m3u8 URL…" />
+  <div class="g2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+    <button class="ok" onclick="sendText('SEARCH_CHANNEL')">🔍 Search TV</button>
+    <button onclick="sendText('PLAY_URL')">▶ Send Link</button>
+  </div>
   <div class="g3">
     <button onclick="send('DIGIT','1')">1</button>
     <button onclick="send('DIGIT','2')">2</button>
@@ -125,21 +138,31 @@ const REMOTE_HTML = `<!doctype html>
   <div id="log">Ready</div>
 <script>
   const roomEl = document.getElementById('room');
-  roomEl.value = localStorage.getItem('ashika.room') || '';
+  const qsRoom = new URLSearchParams(location.search).get('room');
+  if (qsRoom) localStorage.setItem('ashika.room', qsRoom);
+  roomEl.value = qsRoom || localStorage.getItem('ashika.room') || '';
   roomEl.addEventListener('change', () => localStorage.setItem('ashika.room', roomEl.value.trim()));
-  async function send(action, digit) {
+  async function send(action, digit, text) {
     const room = roomEl.value.trim() || 'default';
     try {
+      const payload = {room, action};
+      if (digit !== undefined) payload.digit = digit;
+      if (text !== undefined) payload.text = text;
       const res = await fetch('/cmd', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(digit !== undefined ? {room, action, digit} : {room, action})
+        body: JSON.stringify(payload)
       });
       const data = await res.json();
-      document.getElementById('log').textContent = 'Sent ' + action + (digit ? ' ' + digit : '') + ' (' + (data.delivered || 0) + ' TV)';
+      document.getElementById('log').textContent = 'Sent ' + action + (digit ? ' ' + digit : text ? ' (' + text.slice(0, 24) + ')' : '') + ' (' + (data.delivered || 0) + ' TV)';
     } catch (e) {
       document.getElementById('log').textContent = 'Bridge unreachable';
     }
+  }
+  function sendText(action) {
+    const txt = (document.getElementById('tvText').value || '').trim();
+    if (!txt) { document.getElementById('log').textContent = 'Enter a channel name or stream URL first.'; return; }
+    send(action, undefined, txt);
   }
 </script>
 </body>
@@ -205,9 +228,9 @@ const server = http.createServer((req, res) => {
           res.end(JSON.stringify({ error: "Unsupported action" }));
           return;
         }
-        const payload = action === "DIGIT"
-          ? { action, digit: String(data.digit || "0").slice(0, 1) }
-          : { action };
+        const payload = { action };
+        if (action === "DIGIT") payload.digit = String(data.digit || "0").slice(0, 1);
+        if (data.text) payload.text = String(data.text).slice(0, 500);
         const clients = getRoom(data.room || "default");
         const msg = `data: ${JSON.stringify(payload)}\n\n`;
         let delivered = 0;

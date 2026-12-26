@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <meta name="theme-color" content="#10151d">
-  <title>Ashika Player</title>
+  <meta name="theme-color" content="#090a0d">
+  <title>Ashika Channels</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,39 +12,45 @@
     <div class="brand">
       <span class="mark" aria-hidden="true">A</span>
       <div>
-        <strong>ASHIKA PLAYER</strong>
-        <small>IPTV · SERIES · UNIVERSAL REMOTE · v1.5.4</small>
+        <strong>Ashika Channels</strong>
+        <small>LIVE TV · ON DEMAND · v2.0.0</small>
       </div>
     </div>
+
+    <nav class="top-tabs" aria-label="Player sections">
+      <button class="tab active" id="tab-iptv" type="button">LIVE TV</button>
+      <button class="tab" id="tab-episodes" type="button">ON DEMAND</button>
+      <button class="tab" id="tab-settings" type="button">SETTINGS</button>
+      <div class="tab-spacer"></div>
+    </nav>
+
     <div class="header-actions">
       <span id="sleep-indicator" class="sleep-indicator" hidden></span>
       <span id="bridge-indicator" class="sleep-indicator" hidden></span>
+      <span id="tv-clock" class="tv-clock" aria-label="Current time">--:--</span>
+      <select id="profile-select" class="profile-select" aria-label="Active family profile">
+        <option value="home">Home</option>
+        <option value="kids">Kids (Safe)</option>
+        <option value="guest">Guest</option>
+      </select>
+      <button class="tab-util primary" id="open-add-playlist-btn" type="button">+ ADD</button>
+      <button class="tab-util" id="epg-open-btn" type="button">EPG</button>
       <button id="dimmer-btn" class="control" type="button" title="Night dimmer / audio mode">DIM: OFF</button>
       <button id="toggle-remote" class="control" type="button">⊞ REMOTE</button>
       <button id="sync-remote" class="control" type="button">↻ SYNC</button>
-      <span id="count">30 EPISODES</span>
     </div>
   </header>
 
   <div id="update-banner" class="update-banner" hidden role="status">
-    <span id="update-text">A newer version of Ashika Player is available.</span>
+    <span id="update-text">A newer version of Ashika Channels is available.</span>
     <div class="overlay-actions">
       <button id="update-open-btn" class="control primary" type="button">VIEW RELEASE</button>
       <button id="update-dismiss-btn" class="control" type="button">DISMISS</button>
     </div>
   </div>
 
-  <nav class="top-tabs" aria-label="Player sections">
-    <button class="tab active" id="tab-episodes" type="button">SERIES EPISODES</button>
-    <button class="tab" id="tab-iptv" type="button">IPTV PLAYER</button>
-    <button class="tab" id="tab-settings" type="button">SETTINGS</button>
-    <div class="tab-spacer"></div>
-    <button class="tab-util primary" id="open-add-playlist-btn" type="button">+ ADD PLAYLIST</button>
-    <button class="tab-util" id="epg-open-btn" type="button">EPG GUIDE</button>
-  </nav>
-
   <main>
-    <div id="episodes-view" class="view active">
+    <div id="episodes-view" class="view">
       <section class="player-panel">
         <div class="player-head">
           <button id="back-list" class="control" type="button">← LIST</button>
@@ -61,6 +67,7 @@
           <span id="resume-label">Resume watching</span>
           <button id="resume-btn" class="control primary" type="button">▶ RESUME</button>
         </div>
+        <div id="continue-row" class="continue-row" hidden aria-label="Continue watching"></div>
 
         <div id="player-wrap" class="player-wrap">
           <div class="video-stage" id="episode-stage">
@@ -70,9 +77,10 @@
               <p>Select an episode, switch series packs, or type a number (0–9) on any remote to jump directly.</p>
             </div>
 
-            <video id="episode-video" playsinline webkit-playsinline preload="metadata"></video>
-            <iframe id="provider" title="Episode provider fallback player" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+            <video id="episode-video" playsinline webkit-playsinline preload="auto"></video>
+            <iframe id="provider" title="Episode provider fallback player" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
 
+            <div id="episode-watermark" class="ashika-watermark" aria-hidden="true"><span class="wm-dot"></span>Ashika Jahan Mira</div>
             <button id="episode-exit-fs" class="control primary exit-fs-btn" type="button">✕ EXIT FULLSCREEN</button>
 
             <div id="sub-overlay" class="sub-overlay sub-medium sub-white sub-bg-45" hidden aria-live="off"></div>
@@ -109,9 +117,37 @@
               <option value="1.5">1.5x</option>
               <option value="2">2.0x</option>
             </select>
+            <select id="episode-quality-select" class="mini-select" aria-label="Stream quality">
+              <option value="auto" selected>Auto</option>
+            </select>
             <button class="control" id="episode-track-btn" type="button" title="Cycle subtitle/audio track">CC</button>
             <button class="control" id="episode-fullscreen" type="button" aria-label="Fullscreen">⛶ FULL</button>
           </div>
+          <div class="pip-bar" id="episode-pip-bar">
+            <strong id="episode-pip-title">Mini Player</strong>
+            <div class="pip-bar-actions">
+              <button class="control" id="episode-pip-play" type="button">⏯</button>
+              <button class="control primary" id="episode-pip-open" type="button">OPEN</button>
+              <button class="control" id="episode-pip-close" type="button">✕</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="bn-sub-bar" class="bn-sub-bar" aria-label="Bangla subtitle controls">
+          <select id="bn-sub-select" class="mini-select" aria-label="Select Bangla subtitle episode">
+            <option value="">Bangla Sub: Off</option>
+          </select>
+          <button id="bn-sub-toggle" class="control selected" type="button">BN SUBS: ON</button>
+          <button id="bn-sub-firstline" class="control" type="button" title="Skip intro credits and match first spoken line to current video time">SYNC 1ST LINE</button>
+          <button id="bn-sub-back300" class="control" type="button">-5m</button>
+          <button id="bn-sub-back30" class="control" type="button">-30s</button>
+          <button id="bn-sub-back2" class="control" type="button">-2s</button>
+          <button id="bn-sub-fwd2" class="control" type="button">+2s</button>
+          <button id="bn-sub-fwd30" class="control" type="button">+30s</button>
+          <button id="bn-sub-fwd300" class="control" type="button">+5m</button>
+          <button id="bn-sub-sync-btn" class="control" type="button" title="Start or pause subtitle clock manually">▶ SYNC</button>
+          <button id="bn-sub-reset" class="control" type="button">0:00</button>
+          <span id="bn-sub-offset" class="bn-sub-offset">0s</span>
         </div>
 
         <div class="player-footer">
@@ -127,13 +163,14 @@
 
       <aside class="episodes-panel">
         <div class="list-head">
-          <h2>Episodes</h2>
+          <h2>On Demand <span id="count">30</span></h2>
           <input id="search" type="search" placeholder="Search…" aria-label="Search episodes">
         </div>
         <div class="series-row">
           <select id="series-select" aria-label="Select season or language pack">
             <option value="urdu-s1">Salahuddin Ayyubi · Urdu (S1)</option>
             <option value="bangla-dub">Salahuddin Ayyubi · Bangla Dub</option>
+            <option value="s2-yt">Salahuddin Ayyubi · Season 2 (YouTube · 100 Eps)</option>
           </select>
           <button id="series-add-pack-btn" class="control primary" type="button" title="Add playlist or series pack">+</button>
         </div>
@@ -141,10 +178,10 @@
       </aside>
     </div>
 
-    <section id="iptv-view" class="view iptv-view">
+    <section id="iptv-view" class="view active iptv-view">
       <aside class="iptv-sidebar">
         <div class="iptv-title">
-          <h2>IPTV Channels</h2>
+          <h2>Channel Guide</h2>
           <span id="channel-count">0 CHANNELS</span>
         </div>
 
@@ -157,14 +194,30 @@
         <input id="channel-search" type="search" placeholder="Search channels…" aria-label="Search channels">
         <select id="group-filter" aria-label="Filter by group">
           <option value="">All groups</option>
+          <option value="__epg">📺 Channels with 24h EPG</option>
+          <option value="__mirrored">↻ Mirrored Backup (×2+)</option>
         </select>
+        <div id="group-ribbon" class="group-ribbon" aria-label="Quick category filter"></div>
         <div class="channel-actions">
           <button id="show-all" class="control selected" type="button">ALL</button>
-          <button id="show-favs" class="control" type="button">★ FAVOURITES</button>
+          <button id="show-favs" class="control" type="button">★ FAVS</button>
+          <button id="show-recent" class="control" type="button">◷ RECENT</button>
+          <button id="fav-first-btn" class="control" type="button" title="Float starred channels to the top">★ TOP: OFF</button>
+        </div>
+        <div class="channel-tools-row">
+          <button id="show-mytop-btn" class="control" type="button" title="Show custom Top 20 pinned channels">★ TOP 20</button>
+          <button id="last-ch-btn" class="control" type="button" title="Recall last channel (Z)">↺ LAST</button>
+          <button id="hide-dead-btn" class="control" type="button" title="Hide offline/broken channels">HIDE DEAD: OFF</button>
+          <button id="check-dead-btn" class="control" type="button" title="Scan channels for broken links">CHECK</button>
         </div>
         <div id="quick-bar" class="quick-bar" hidden aria-label="Quick favourite channels"></div>
         <div id="channel-list" class="channel-list">
           <p class="empty">Import an M3U playlist to start watching.</p>
+        </div>
+        <div id="channel-pager" class="channel-pager" hidden>
+          <button id="ch-prev-page" class="control" type="button">◀ PREV</button>
+          <span id="channel-page-label" class="channel-page-label">1 / 1</span>
+          <button id="ch-next-page" class="control" type="button">NEXT ▶</button>
         </div>
       </aside>
 
@@ -176,6 +229,12 @@
             <p id="channel-epg" class="epg-line"></p>
           </div>
           <div class="head-controls">
+            <button id="iptv-dial-btn" class="control" type="button" hidden title="Pin active channel to Quick Speed-Dial (1-9)">⚡ DIAL</button>
+            <button id="iptv-dual-btn" class="control" type="button" title="Toggle Dual-Channel Corner PiP (W)">◫ DUAL</button>
+            <button id="ad-break-btn" class="control" type="button" title="Ad-Break Mute / Bounce Timer (T)">⏸ AD 2m</button>
+            <button id="iptv-set-home-btn" class="control" type="button" hidden title="Pin active channel as TV startup channel">⌂ SET HOME</button>
+            <button id="iptv-backup-btn" class="control" type="button" hidden title="Switch to next backup stream mirror">↻ SOURCE 1/1</button>
+            <button id="iptv-open-yt" class="control" type="button" hidden>OPEN YOUTUBE</button>
             <button id="iptv-epg-btn" class="control" type="button">EPG</button>
             <button id="iptv-fullscreen-top" class="control" type="button">⛶ FULLSCREEN</button>
           </div>
@@ -183,46 +242,163 @@
 
         <div id="iptv-player-wrap" class="iptv-player-wrap">
           <div class="iptv-stage">
-            <video id="iptv-video" playsinline webkit-playsinline preload="none"></video>
+            <video id="iptv-video" playsinline webkit-playsinline preload="auto"></video>
+            <iframe id="iptv-yt-frame" title="YouTube player" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen="true" hidden></iframe>
             <div id="iptv-placeholder">
               <div class="play-icon" aria-hidden="true">▶</div>
               <h2>Ready for live TV</h2>
-              <p>Select a channel or import a playlist. HLS (.m3u8) is recommended for LG webOS.</p>
+              <p>Select a channel, M3U playlist, or YouTube playlist URL.</p>
             </div>
+            <div id="iptv-watermark" class="ashika-watermark" aria-hidden="true"><span class="wm-dot"></span>Ashika Jahan Mira</div>
+            <div id="stage-clock-overlay" class="stage-clock-overlay" hidden aria-hidden="true">--:--</div>
+            <div id="stats-hud" class="stats-hud" hidden aria-live="off"></div>
             <button id="iptv-exit-fs" class="control primary exit-fs-btn" type="button">✕ EXIT FULLSCREEN</button>
+            <button id="ad-break-pill" class="ad-break-pill" type="button" hidden title="Click to cancel Ad-Break timer"></button>
+            <div id="dual-pip-box" class="dual-pip-box" hidden aria-label="Secondary live channel corner PiP">
+              <video id="iptv-pip2-video" muted playsinline webkit-playsinline preload="none"></video>
+              <div class="dual-pip-bar">
+                <strong id="dual-pip-title">Channel 2</strong>
+                <div class="dual-pip-actions">
+                  <button id="dual-pip-swap" class="control primary" type="button" title="Swap with main screen">⇄</button>
+                  <button id="dual-pip-next" class="control" type="button" title="Next channel in PiP">CH+</button>
+                  <button id="dual-pip-close" class="control" type="button" title="Close Dual PiP">✕</button>
+                </div>
+              </div>
+            </div>
+            <div id="fs-guide-overlay" class="fs-guide-overlay" hidden aria-label="LG Channels fullscreen overlay guide">
+              <div class="fs-guide-head">
+                <div>
+                  <strong>LG Channels Guide</strong>
+                  <span id="fs-guide-count">0 CH</span>
+                </div>
+                <button id="fs-guide-close" class="control" type="button">✕</button>
+              </div>
+              <input id="fs-guide-search" type="search" placeholder="Search channel or show…" aria-label="Search fullscreen channel guide">
+              <div id="fs-guide-cats" class="fs-guide-cats"></div>
+              <div id="fs-guide-list" class="fs-guide-list"></div>
+            </div>
+            <div id="fs-osd-bar" class="fs-osd-bar" hidden aria-label="Fullscreen TV controls">
+              <div class="fs-osd-top">
+                <div class="fs-osd-meta">
+                  <span id="fs-osd-num" class="zap-num">001</span>
+                  <img id="fs-osd-logo" class="zap-logo" alt="" hidden>
+                  <div class="zap-info">
+                    <strong id="fs-osd-title">Live TV</strong>
+                    <span id="fs-osd-now">LIVE</span>
+                    <div id="fs-osd-progress" class="zap-progress" hidden><span id="fs-osd-progress-bar"></span></div>
+                  </div>
+                </div>
+                <span id="fs-osd-clock" class="tv-clock">--:--</span>
+              </div>
+              <div class="fs-osd-actions">
+                <button id="fs-osd-guide" class="control primary" type="button">≡ GUIDE</button>
+                <button id="fs-osd-surf" class="control" type="button">⚡ SURF</button>
+                <button id="fs-osd-ch-down" class="control" type="button">CH−</button>
+                <button id="fs-osd-ch-up" class="control" type="button">CH+</button>
+                <button id="fs-osd-last" class="control" type="button">↺ LAST</button>
+                <button id="fs-osd-fav" class="control" type="button">☆ FAV</button>
+                <button id="fs-osd-epg" class="control" type="button">📅 EPG</button>
+                <button id="fs-osd-dual" class="control" type="button">◫ DUAL</button>
+                <button id="fs-osd-adbreak" class="control" type="button">⏸ AD 2m</button>
+                <button id="fs-osd-audio" class="control" type="button">🔊 AUDIO</button>
+                <button id="fs-osd-reload" class="control" type="button">↺ LIVE</button>
+                <button id="fs-osd-stats" class="control" type="button">ℹ STATS</button>
+                <button id="fs-osd-share" class="control" type="button">📲 QR</button>
+                <button id="fs-osd-screenoff" class="control" type="button">🌙 SCREEN OFF</button>
+              </div>
+            </div>
+            <div id="live-surf-dock" class="live-surf-dock" hidden aria-label="Quick channel surf dock">
+              <div class="live-surf-head">
+                <div class="live-surf-title-group">
+                  <strong>Quick Surf</strong>
+                  <div id="live-surf-cats" class="live-surf-cats"></div>
+                </div>
+                <button id="live-surf-close" class="control" type="button">✕</button>
+              </div>
+              <div id="live-surf-row" class="live-surf-row"></div>
+            </div>
           </div>
           <div class="media-controls" id="iptv-controls" aria-label="IPTV playback controls">
             <button class="control" id="iptv-rewind" type="button" aria-label="Rewind 10 seconds">↶ 10s</button>
             <button class="control" id="iptv-play" type="button" aria-label="Play or pause">▶ PLAY</button>
             <button class="control" id="iptv-forward" type="button" aria-label="Forward 10 seconds">10s ↷</button>
+            <button class="control" id="iptv-reload-btn" type="button" title="Reload live edge">↺ LIVE</button>
+            <button class="control" id="iptv-surf-btn" type="button" title="Open Quick Surf dock (Guide / I)">≡ SURF</button>
+            <button class="control" id="iptv-stats-btn" type="button" title="Toggle Stream Stats HUD (H)">ℹ STATS</button>
+            <button class="control" id="iptv-share-btn" type="button" title="Instant QR Share for Guests (Q)">📲 SHARE</button>
+            <button class="control" id="iptv-audio-btn" type="button" title="Switch HLS Audio track">🔊 AUDIO</button>
+            <button class="control" id="iptv-cc-btn" type="button" title="Toggle Closed Captions">CC</button>
+            <button class="control" id="screen-off-btn" type="button" title="Audio-only screen off (press any key to wake)">🌙</button>
             <span class="media-time" id="iptv-time">0:00 / 0:00</span>
             <input id="iptv-seek" class="seek" type="range" min="0" max="1000" value="0" aria-label="Seek stream">
+            <select id="iptv-quality-select" class="mini-select" aria-label="IPTV stream quality">
+              <option value="auto" selected>Auto</option>
+            </select>
             <button class="control" id="iptv-fullscreen" type="button" aria-label="Fullscreen">⛶ FULL</button>
           </div>
+          <div class="pip-bar" id="iptv-pip-bar">
+            <strong id="iptv-pip-title">Live TV</strong>
+            <div class="pip-bar-actions">
+              <button class="control" id="iptv-pip-play" type="button">⏯</button>
+              <button class="control primary" id="iptv-pip-open" type="button">OPEN</button>
+              <button class="control" id="iptv-pip-close" type="button">✕</button>
+            </div>
+          </div>
         </div>
 
-        <div id="iptv-status" role="status">No playlist loaded.</div>
+        <div id="iptv-status" role="status">Select a channel from the guide to start watching.</div>
 
-        <div class="playlist-tools">
-          <div class="tool-row">
-            <input id="playlist-name" type="text" placeholder="Playlist name (e.g. Sports)" aria-label="Playlist name">
-            <input id="playlist-url" type="url" placeholder="https://example.com/playlist.m3u" aria-label="M3U playlist URL">
-            <button id="load-url" class="control" type="button">LOAD URL</button>
+        <details class="playlist-tools-drawer">
+          <summary>Manage Playlist / Import M3U URL ▾</summary>
+          <div class="playlist-tools">
+            <div class="tool-row">
+              <input id="playlist-name" type="text" placeholder="Playlist name (e.g. Sports / YouTube)" aria-label="Playlist name">
+              <input id="playlist-url" type="url" placeholder="M3U, .m3u8, or YouTube playlist URL" aria-label="M3U or YouTube playlist URL">
+              <button id="load-url" class="control" type="button">LOAD URL</button>
+            </div>
+            <textarea id="playlist-text" rows="3" placeholder="Paste M3U playlist text here…" aria-label="M3U playlist text"></textarea>
+            <div class="tool-row">
+              <button id="import-m3u" class="control primary" type="button">IMPORT &amp; SAVE</button>
+              <button id="save-m3u" class="control" type="button">SAVE CURRENT</button>
+              <button id="export-m3u" class="control" type="button">RESET BUILT-IN</button>
+              <button id="export-favs-btn" class="control" type="button">EXPORT FAVS M3U</button>
+              <button id="clear-m3u" class="control" type="button">CLEAR</button>
+            </div>
+            <p class="notice">Tip: host your custom M3U on GitHub Raw so you don't have to type long links with the remote. Raw MPEG-TS (.ts) and UDP streams are not supported on native LG webOS.</p>
           </div>
-          <textarea id="playlist-text" rows="3" placeholder="Paste M3U playlist text here…" aria-label="M3U playlist text"></textarea>
-          <div class="tool-row">
-            <button id="import-m3u" class="control primary" type="button">IMPORT &amp; SAVE</button>
-            <button id="save-m3u" class="control" type="button">SAVE CURRENT</button>
-            <button id="export-m3u" class="control" type="button">RESET BUILT-IN</button>
-            <button id="clear-m3u" class="control" type="button">CLEAR</button>
-          </div>
-          <p class="notice">Easy TV tip: host your custom M3U on GitHub Raw so you don't have to type long links with the remote. Raw MPEG-TS (.ts) and UDP streams are not supported on native LG webOS.</p>
-        </div>
+        </details>
       </section>
     </section>
 
     <section id="settings-view" class="view settings-view">
       <div class="settings-grid">
+        <section class="settings-card">
+          <h2>LG Channels / Live Boot</h2>
+          <div class="field-row">
+            <label class="field">
+              <span>Startup Mode</span>
+              <select id="startup-mode-select">
+                <option value="off">Off (Normal Home)</option>
+                <option value="last-channel">Last Live Channel</option>
+                <option value="first-channel">Startup Channel #</option>
+                <option value="last-episode">Resume Last Episode</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Startup Channel #</span>
+              <input id="startup-channel-input" type="number" min="1" max="9999" step="1" value="1">
+            </label>
+          </div>
+          <div class="tool-row">
+            <button id="startup-fullscreen-btn" class="control selected" type="button">START FULLSCREEN: ON</button>
+            <button id="auto-skip-btn" class="control selected" type="button">AUTO-SKIP DEAD: ON</button>
+            <button id="startup-test-btn" class="control primary" type="button">TEST LIVE START</button>
+          </div>
+          <p class="notice">
+            Ashika Channels defaults to Last Live Channel with fullscreen auto-play so live TV starts immediately when opened. True power-on launch without opening the app requires a rooted LG TV running the Homebrew Channel init.d script (download it in Studio → Build &amp; Code and disable Quick Start+; firmware 05.40.97 may block older root exploits). On unrooted TVs, hold a number key (1–9) to assign Quick Access for one-press live TV.
+          </p>
+        </section>
+
         <section class="settings-card">
           <h2>Universal Remote &amp; Playback</h2>
           <label class="field">
@@ -339,7 +515,67 @@
             <button id="bridge-connect-btn" class="control primary" type="button">CONNECT BRIDGE</button>
             <button id="bridge-disconnect-btn" class="control" type="button">DISCONNECT</button>
           </div>
+          <div class="bridge-qr-row">
+            <div id="bridge-qr-box" class="bridge-qr-box" aria-label="QR code to open phone remote"></div>
+            <div class="bridge-qr-info">
+              <strong id="bridge-qr-label">Scan with Phone Camera</strong>
+              <p id="bridge-qr-hint" class="notice">Enter your Bridge URL above to generate an instant QR pairing code for Phone Search, Touchpad &amp; Link Sender.</p>
+            </div>
+          </div>
           <p id="bridge-status" class="notice">Status: Disconnected.</p>
+        </section>
+
+        <section class="settings-card">
+          <h2>Speed-Dials (1–9) &amp; Channel Customizer</h2>
+          <p class="notice">Click a Speed-Dial slot to jump, or press <span class="mono">⚡ DIAL</span> on any live channel. Rename, hide unwanted channels, or curate your Top 20.</p>
+          <div id="speed-dial-grid" class="speed-dial-grid"></div>
+          <div class="field-row">
+            <select id="cust-ch-select" aria-label="Select channel to customize"></select>
+            <input id="cust-ch-rename" type="text" placeholder="Custom channel name…">
+          </div>
+          <div class="tool-row">
+            <button id="cust-ch-save-btn" class="control primary" type="button">SAVE NAME</button>
+            <button id="cust-ch-top-btn" class="control" type="button">★ MY TOP 20</button>
+            <button id="cust-ch-hide-btn" class="control" type="button">HIDE CH</button>
+            <button id="cust-show-hidden-btn" class="control" type="button">SHOW HIDDEN: OFF</button>
+          </div>
+          <p id="cust-ch-status" class="notice">Customize channels for the active profile.</p>
+        </section>
+
+        <section class="settings-card">
+          <h2>Smart Audio, Mirror Check &amp; Schedulers</h2>
+          <div class="tool-row">
+            <button id="ch-mem-toggle-btn" class="control selected" type="button">CH MEMORY: ON</button>
+            <button id="precheck-favs-btn" class="control primary" type="button">↻ SCAN FAV MIRRORS</button>
+          </div>
+          <div class="field-row">
+            <label class="field">
+              <span>Auto-Switch Time (Daily)</span>
+              <input id="alarm-time-input" type="time" value="20:00">
+            </label>
+            <label class="field">
+              <span>Target Channel</span>
+              <select id="alarm-ch-input" aria-label="Channel for scheduled alarm"></select>
+            </label>
+            <button id="alarm-add-btn" class="control primary" type="button">+ ALARM</button>
+          </div>
+          <div id="alarm-list" class="history-list"></div>
+          <div class="field-row">
+            <label class="field">
+              <span>Night Start</span>
+              <input id="night-start-input" type="time" value="23:00">
+            </label>
+            <label class="field">
+              <span>Night End</span>
+              <input id="night-end-input" type="time" value="06:00">
+            </label>
+            <label class="field">
+              <span>Max Vol %</span>
+              <input id="night-vol-input" type="number" min="10" max="100" step="5" value="35">
+            </label>
+            <button id="night-mode-btn" class="control" type="button">AUTO NIGHT: OFF</button>
+          </div>
+          <p id="scheduler-status" class="notice">Channel Volume/Aspect Memory &amp; Neighbor Pre-Warming active.</p>
         </section>
 
         <section class="settings-card">
@@ -378,15 +614,26 @@
           <div class="tool-row">
             <button id="sub-apply-btn" class="control primary" type="button">APPLY SUBTITLES</button>
             <button id="sub-clear-btn" class="control" type="button">CLEAR</button>
+            <button id="open-sub-site-btn" class="control" type="button">OPEN BANGLA SUBS</button>
           </div>
-          <p id="sub-status" class="notice">No external subtitles loaded.</p>
+          <div class="field-row">
+            <select id="bn-sub-settings-select" aria-label="GitHub Bangla Season 2 subtitles">
+              <option value="">Pick Season 2 Bangla (.srt from GitHub)…</option>
+            </select>
+            <button id="bn-sub-settings-load" class="control" type="button">LOAD BN</button>
+          </div>
+          <label class="field">
+            <span>Or load downloaded .srt / .vtt file (Bangla / English)</span>
+            <input id="sub-file-input" type="file" accept=".srt,.vtt,.txt">
+          </label>
+          <p id="sub-status" class="notice">28 Bangla Season 2 subtitles (S02E01–S02E30, minus E17 &amp; E23) auto-load from GitHub. Use -30s/+30s or -2s/+2s to match HUM TV episode timing.</p>
         </section>
 
         <section class="settings-card">
           <h2>XMLTV EPG Guide Source</h2>
           <p class="notice">Load an XMLTV (.xml) guide URL or paste sample XML to see Now/Next programs on IPTV channels.</p>
           <div class="field-row">
-            <input id="epg-url-input" type="url" placeholder="https://example.com/guide.xml">
+            <input id="epg-url-input" type="url" placeholder="https://raw.githubusercontent.com/saeidrahmanbd/BDIX-IPTV/main/epg/epg.xml">
             <button id="epg-load-url-btn" class="control primary" type="button">LOAD XMLTV</button>
           </div>
           <textarea id="epg-paste-input" rows="2" placeholder="Or paste XMLTV &lt;tv&gt;&lt;programme&gt;...&lt;/programme&gt;&lt;/tv&gt; text…"></textarea>
@@ -395,6 +642,35 @@
             <button id="epg-clear-btn" class="control" type="button">CLEAR EPG</button>
           </div>
           <p id="epg-status" class="notice">No EPG loaded.</p>
+        </section>
+
+        <section class="settings-card">
+          <h2>Auto-Update Channels &amp; EPG</h2>
+          <p class="notice">Automatically refreshes live channels &amp; EPG guides on schedule (<span class="mono">BDIX-IPTV epg.xml</span> updates directly on TV). For multi-feed <span class="mono">.xml.gz</span> aggregation (Pakistan, India, epg.lat, iptv-org), enter your Studio LAN address below.</p>
+          <label class="field">
+            <span>Auto Channel M3U URL</span>
+            <input id="auto-ch-url-input" type="url" placeholder="https://raw.githubusercontent.com/saeidrahmanbd/BDIX-IPTV/main/IPTV-Playlist.m3u">
+          </label>
+          <label class="field">
+            <span>Auto EPG URL (.xml or Studio /api/epg-compact)</span>
+            <input id="auto-epg-url-input" type="url" placeholder="https://raw.githubusercontent.com/saeidrahmanbd/BDIX-IPTV/main/epg/epg.xml">
+          </label>
+          <label class="field">
+            <span>Studio Sync Server (optional, e.g. http://192.168.1.50:3000)</span>
+            <input id="auto-studio-url-input" type="url" placeholder="http://192.168.1.50:3000">
+          </label>
+          <div class="tool-row">
+            <select id="auto-update-interval" class="mini-select" aria-label="Auto-update interval">
+              <option value="0">Schedule: Off</option>
+              <option value="6">Every 6h</option>
+              <option value="12" selected>Every 12h</option>
+              <option value="24">Every 24h</option>
+            </select>
+            <button id="auto-update-save-btn" class="control" type="button">SAVE</button>
+            <button id="auto-update-now-btn" class="control primary" type="button">↻ UPDATE NOW</button>
+            <button id="serverless-sync-btn" class="control" type="button" title="Point EPG URL to serverless compact JSON">⚡ 24/7 JSON</button>
+          </div>
+          <p id="auto-update-status" class="notice">Auto-update ready.</p>
         </section>
 
         <section class="settings-card">
@@ -416,6 +692,98 @@
           </div>
         </section>
 
+        <section class="settings-card">
+          <h2>Performance, Quality &amp; Playlists (v1.6.0)</h2>
+          <p class="notice">Tuned for LG 32LM636BPTB (webOS 5, ARMv7 M3R_DVB_EU). Enable Performance Mode to turn off shadows, filters, and artwork thumbnails for maximum speed.</p>
+          <div class="tool-row">
+            <button id="perf-mode-btn" class="control" type="button">PERF MODE: OFF</button>
+            <button id="low-buffer-btn" class="control" type="button">LOW-BUFFER: OFF</button>
+            <button id="pip-enabled-btn" class="control selected" type="button">CORNER PIP: ON</button>
+          </div>
+          <div class="tool-row">
+            <button id="auto-refresh-btn" class="control selected" type="button">AUTO-REFRESH: ON</button>
+            <button id="refresh-playlists-btn" class="control primary" type="button">↻ REFRESH ALL</button>
+            <button id="clear-dead-btn" class="control" type="button">CLEAR DEAD LIST</button>
+          </div>
+          <p id="v16-status" class="notice">Profiles keep separate favourites, history, and progress. Kids mode restricts sensitive groups automatically.</p>
+        </section>
+
+        <section class="settings-card">
+          <h2>Anti-Buffer Guard, Audio &amp; Visual HUD</h2>
+          <p class="notice">Fixes 15-second channel freezes via buffer-gap jumping, live-edge snap, automatic quality downshift, Safe Web Audio loudness normalization, floating clock &amp; TV OSD themes.</p>
+          <div class="tool-row">
+            <button id="anti-buffer-btn" class="control selected" type="button">ANTI-BUFFER: ON</button>
+            <button id="live-guard-btn" class="control selected" type="button">LIVE EDGE GUARD: ON</button>
+            <button id="audio-norm-btn" class="control" type="button">LOUDNESS NORM: OFF</button>
+            <button id="voice-boost-btn" class="control" type="button">VOICE BOOST: OFF</button>
+          </div>
+          <div class="field-row">
+            <label class="field">
+              <span>TV OSD Theme Accent</span>
+              <select id="theme-select">
+                <option value="crimson" selected>Crimson Studio (Default)</option>
+                <option value="oled">Midnight OLED Cyan</option>
+                <option value="emerald">Emerald Pitch</option>
+                <option value="gold">Royal Gold</option>
+              </select>
+            </label>
+            <div class="tool-row" style="margin-top:16px">
+              <button id="corner-clock-btn" class="control" type="button">STAGE CLOCK: OFF</button>
+              <button id="ticker-toggle-btn" class="control selected" type="button">RADAR TICKER: ON</button>
+            </div>
+          </div>
+          <p id="enhancements-status" class="notice">Watermark "Ashika Jahan Mira" active on every channel and video.</p>
+        </section>
+
+        <section class="settings-card">
+          <h2>TV Storage &amp; Cache Inspector</h2>
+          <pre id="storage-summary" class="diag-box">Calculating storage…</pre>
+          <div class="tool-row">
+            <button id="storage-refresh-btn" class="control" type="button">REFRESH</button>
+            <button id="storage-clear-snaps-btn" class="control" type="button">CLEAR SNAPSHOTS</button>
+            <button id="storage-compact-btn" class="control primary" type="button">COMPACT &amp; CLEAN CACHE</button>
+          </div>
+          <p class="notice">Cleans stale EPG caches and channel thumbnails while keeping Favorites, Speed-Dials, Custom Names, PIN &amp; Alarms safe.</p>
+        </section>
+
+        <section class="settings-card">
+          <h2>Anti-Buffer Guard, Audio &amp; Visual HUD</h2>
+          <p class="notice">Fixes 15-second channel freezes via buffer-gap jumping, live-edge snap, automatic quality downshift, Safe Web Audio loudness normalization, floating clock &amp; TV OSD themes.</p>
+          <div class="tool-row">
+            <button id="anti-buffer-btn" class="control selected" type="button">ANTI-BUFFER: ON</button>
+            <button id="live-guard-btn" class="control selected" type="button">LIVE EDGE GUARD: ON</button>
+            <button id="audio-norm-btn" class="control" type="button">LOUDNESS NORM: OFF</button>
+            <button id="voice-boost-btn" class="control" type="button">VOICE BOOST: OFF</button>
+          </div>
+          <div class="field-row">
+            <label class="field">
+              <span>TV OSD Theme Accent</span>
+              <select id="theme-select">
+                <option value="crimson" selected>Crimson Studio (Default)</option>
+                <option value="oled">Midnight OLED Cyan</option>
+                <option value="emerald">Emerald Pitch</option>
+                <option value="gold">Royal Gold</option>
+              </select>
+            </label>
+            <div class="tool-row" style="margin-top:16px">
+              <button id="corner-clock-btn" class="control" type="button">STAGE CLOCK: OFF</button>
+              <button id="ticker-toggle-btn" class="control selected" type="button">RADAR TICKER: ON</button>
+            </div>
+          </div>
+          <p id="enhancements-status" class="notice">Watermark "Ashika Jahan Mira" active on every channel and video.</p>
+        </section>
+
+        <section class="settings-card">
+          <h2>TV Storage &amp; Cache Inspector</h2>
+          <pre id="storage-summary" class="diag-box">Calculating storage…</pre>
+          <div class="tool-row">
+            <button id="storage-refresh-btn" class="control" type="button">REFRESH</button>
+            <button id="storage-clear-snaps-btn" class="control" type="button">CLEAR SNAPSHOTS</button>
+            <button id="storage-compact-btn" class="control primary" type="button">COMPACT &amp; CLEAN CACHE</button>
+          </div>
+          <p class="notice">Cleans stale EPG caches and channel thumbnails while keeping Favorites, Speed-Dials, Custom Names, PIN &amp; Alarms safe.</p>
+        </section>
+
         <section class="settings-card settings-wide">
           <h2>Backup, Restore &amp; Watched Progress</h2>
           <p class="notice">Export or restore your favourites, watched progress, watch history, playlists, series packs, subtitle/picture prefs, and remote settings as JSON.</p>
@@ -423,7 +791,10 @@
           <div class="tool-row">
             <button id="export-backup" class="control" type="button">EXPORT BACKUP</button>
             <button id="import-backup" class="control primary" type="button">RESTORE BACKUP</button>
+            <button id="backup-file-download" class="control" type="button">⬇ DOWNLOAD .JSON</button>
+            <button id="backup-file-upload" class="control" type="button">⬆ UPLOAD .JSON</button>
             <button id="reset-progress" class="control" type="button">RESET WATCHED HISTORY</button>
+            <input id="backup-file-input" type="file" accept=".json,application/json" hidden>
           </div>
         </section>
       </div>
@@ -431,6 +802,28 @@
   </main>
 
   <div id="digit-osd" class="digit-osd" hidden aria-live="polite"></div>
+  <div id="volume-osd" class="volume-osd" hidden aria-live="polite">
+    <strong id="volume-osd-icon">🔊</strong>
+    <div class="volume-osd-track"><span id="volume-osd-fill"></span></div>
+    <span id="volume-osd-pct">100%</span>
+  </div>
+  <div id="screen-off-overlay" class="screen-off-overlay" hidden role="dialog" aria-label="Screen Off Audio Mode">
+    <div id="screen-off-drift" class="screen-off-drift">
+      <div id="screen-off-clock" class="screen-off-clock">--:--</div>
+      <strong>Audio-Only Screen Off</strong>
+      <p id="screen-off-title">Live TV Audio Playing · Press any key or tap to turn screen back on</p>
+    </div>
+  </div>
+  <div id="zap-banner" class="zap-banner" hidden aria-live="polite">
+    <span id="zap-num" class="zap-num">001</span>
+    <img id="zap-logo" class="zap-logo" alt="" hidden>
+    <div class="zap-info">
+      <strong id="zap-title">Channel</strong>
+      <span id="zap-meta"><i class="live-badge">LIVE</i>Live TV</span>
+      <span id="zap-next" class="zap-next" hidden></span>
+      <div id="zap-progress" class="zap-progress" hidden><span id="zap-progress-bar"></span></div>
+    </div>
+  </div>
   <div id="dimmer-overlay" class="dimmer-overlay" hidden aria-hidden="true"></div>
   <div id="overscan-frame" class="overscan-frame" hidden aria-hidden="true">
     <span>5% TV OVERSCAN SAFE AREA</span>
@@ -458,12 +851,31 @@
     </div>
   </div>
 
+  <div id="reminder-toast" class="reminder-toast" hidden role="status" aria-live="polite">
+    <div class="reminder-toast-text">
+      <strong id="reminder-toast-title">Show starting soon</strong>
+      <span id="reminder-toast-meta">Channel</span>
+    </div>
+    <div class="overlay-actions">
+      <button id="reminder-tune-btn" class="control primary" type="button">TUNE NOW</button>
+      <button id="reminder-dismiss-btn" class="control" type="button">DISMISS</button>
+    </div>
+  </div>
+
   <div id="epg-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="EPG Program Guide">
     <div class="modal-card modal-wide">
       <div class="modal-head">
-        <h2>TV Program Guide (XMLTV EPG)</h2>
-        <button id="epg-close-btn" class="control" type="button">✕ CLOSE</button>
+        <h2>TV Program Guide (24h EPG)</h2>
+        <div class="epg-mode-tabs">
+          <button id="epg-mode-list" class="control selected" type="button">≡ LIST</button>
+          <button id="epg-mode-timeline" class="control" type="button">▥ TIMELINE</button>
+          <button id="epg-close-btn" class="control" type="button">✕ CLOSE</button>
+        </div>
       </div>
+      <div class="tool-row">
+        <input id="epg-search" type="search" placeholder="Search shows or channels (e.g. news, cricket, movie)…" aria-label="Search TV program guide">
+      </div>
+      <div id="epg-cat-bar" class="epg-cat-bar" aria-label="Filter guide by category"></div>
       <div id="epg-grid" class="epg-grid"></div>
     </div>
   </div>
@@ -478,16 +890,17 @@
         <span>Playlist Type</span>
         <select id="add-pl-type">
           <option value="m3u">IPTV M3U / M3U8 Playlist</option>
+          <option value="youtube">YouTube Playlist / Video URL</option>
           <option value="series">Series Pack JSON (episodes.json)</option>
         </select>
       </label>
       <label class="field">
         <span>Playlist Name</span>
-        <input id="add-pl-name" type="text" placeholder="e.g. Sports HD, Kids, Season 2">
+        <input id="add-pl-name" type="text" placeholder="e.g. Sports HD, Kids, YouTube Series">
       </label>
       <label class="field">
         <span>Playlist URL (optional if pasting M3U below)</span>
-        <input id="add-pl-url" type="url" placeholder="https://example.com/playlist.m3u">
+        <input id="add-pl-url" type="url" placeholder="M3U, .m3u8, YouTube playlist URL, or episodes.json">
       </label>
       <label class="field" id="add-pl-text-wrap">
         <span>Or Paste M3U Text</span>
@@ -498,6 +911,30 @@
         <button id="add-pl-cancel-btn" class="control" type="button">CANCEL</button>
       </div>
       <p id="add-pl-status" class="notice"></p>
+    </div>
+  </div>
+
+  <div id="share-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Instant QR Stream Share">
+    <div class="modal-card modal-share">
+      <div class="modal-head">
+        <h2>Instant Guest QR Stream Share</h2>
+        <button id="share-close-btn" class="control" type="button">✕ CLOSE</button>
+      </div>
+      <p id="share-qr-title" class="notice">Scan with your phone camera to open this stream instantly.</p>
+      <div id="share-qr-box" class="share-qr-box" aria-label="QR Code for active stream"></div>
+      <p id="share-qr-url" class="share-qr-url mono"></p>
+    </div>
+  </div>
+
+  <div id="share-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Instant QR Stream Share">
+    <div class="modal-card modal-share">
+      <div class="modal-head">
+        <h2>Instant Guest QR Stream Share</h2>
+        <button id="share-close-btn" class="control" type="button">✕ CLOSE</button>
+      </div>
+      <p id="share-qr-title" class="notice">Scan with your phone camera to open this stream instantly.</p>
+      <div id="share-qr-box" class="share-qr-box" aria-label="QR Code for active stream"></div>
+      <p id="share-qr-url" class="share-qr-url mono"></p>
     </div>
   </div>
 
@@ -535,8 +972,8 @@
     </div>
     <div class="remote-row">
       <button data-remote="SKIP_INTRO" class="r-btn" type="button">SKIP</button>
-      <button data-remote="DIMMER" class="r-btn" type="button">DIM</button>
-      <button data-remote="EPG" class="r-btn" type="button">EPG</button>
+      <button data-remote="LAST_CHANNEL" class="r-btn" type="button">LAST</button>
+      <button data-remote="PIP" class="r-btn" type="button">PIP</button>
     </div>
     <div class="remote-media">
       <button data-remote="REWIND" class="r-btn" type="button">↶</button>
@@ -560,24 +997,38 @@
     </div>
   </aside>
 
+  <div id="radar-ticker" class="radar-ticker" hidden aria-live="off">
+    <span class="radar-ticker-badge">⚡ LIVE RADAR</span>
+    <span id="radar-ticker-text" class="radar-ticker-text"></span>
+  </div>
+
   <footer class="remote-bar" aria-label="TV remote shortcuts">
     <span><i class="key-dot red"></i>RED: Fav</span>
     <span><i class="key-dot green"></i>GREEN: Sync</span>
     <span><i class="key-dot yellow"></i>YELLOW: Auto-Next</span>
     <span><i class="key-dot blue"></i>BLUE: Tab</span>
     <span>0–9: Jump</span>
-    <span>N: Skip Intro</span>
-    <span>D: Dimmer</span>
-    <span>P: Picture</span>
+    <span>H: Stats</span>
+    <span>Q: QR Share</span>
+    <span>X: Norm</span>
+    <span>C: Clock</span>
     <span>E: EPG</span>
+    <span>Z: Last Ch</span>
+    <span>V: PiP</span>
+    <span>W: Dual</span>
+    <span>T: Ad-Break</span>
     <span>I: Guide</span>
     <span>U: Remote</span>
   </footer>
 
   <script src="episodes-data.js"></script>
+  <script src="episodes-s2-yt-data.js"></script>
+  <script src="bdix-channels-data.js"></script>
+  <script src="bdix-epg-data.js"></script>
   <script src="ep-artwork.js"></script>
   <script src="iptv-core.js"></script>
   <script src="remote-control.js"></script>
+  <script src="qr.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

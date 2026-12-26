@@ -112,4 +112,91 @@ assert.equal(remote.resolveAction({ keyCode: 39, target: searchInputMid }, "auto
 const searchInputEnd = { tagName: "INPUT", type: "search", value: "ep 1", selectionStart: 4, selectionEnd: 4 };
 assert.equal(remote.resolveAction({ keyCode: 39, target: searchInputEnd }, "auto")?.action, "RIGHT");
 
-console.log("PASS: v1.5.3 M3U, XMLTV EPG, SRT/VTT subtitles, semver, PIN hash, SVG artwork & remote search-escape tests passed");
+// v1.5.5: Playlist URL normalization, single quotes, bare URLs, HLS media manifest detection
+assert.equal(
+  core.normalizePlaylistUrl("https://github.com/user/repo/blob/main/list.m3u"),
+  "https://raw.githubusercontent.com/user/repo/main/list.m3u"
+);
+assert.equal(
+  core.normalizePlaylistUrl("https://pastebin.com/AbCd1234"),
+  "https://pastebin.com/raw/AbCd1234"
+);
+assert.equal(
+  core.normalizePlaylistUrl("https://www.dropbox.com/s/abc/list.m3u?dl=0"),
+  "https://www.dropbox.com/s/abc/list.m3u?dl=1"
+);
+assert.equal(
+  core.normalizePlaylistUrl("example.com/channels.m3u"),
+  "https://example.com/channels.m3u"
+);
+const singleQuoteAndBare = [
+  "#EXTM3U",
+  "#EXTINF:-1 tvg-name='Alpha HD' group-title='News',Alpha News",
+  "https://example.com/alpha.m3u8",
+  "https://example.com/live/sports_hd.m3u8"
+].join("\n");
+const parsedFlex = core.parseM3U(singleQuoteAndBare);
+assert.equal(parsedFlex.length, 2);
+assert.equal(parsedFlex[0].group, "News");
+assert.equal(parsedFlex[1].url, "https://example.com/live/sports_hd.m3u8");
+assert.equal(core.isHlsMediaPlaylist("#EXTM3U\n#EXT-X-TARGETDURATION:6\nseg0.ts"), true);
+assert.deepEqual(core.parseM3U("#EXTM3U\n#EXT-X-TARGETDURATION:6\nseg0.ts").length, 0);
+
+// v1.6.0: HLS master playlist variant parser & remote LAST_CHANNEL/PIP actions
+const masterPlaylist = [
+  "#EXTM3U",
+  "#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360",
+  "low/index.m3u8",
+  "#EXT-X-STREAM-INF:BANDWIDTH=4500000,RESOLUTION=1920x1080",
+  "https://cdn.example.com/1080/index.m3u8",
+  "#EXT-X-STREAM-INF:BANDWIDTH=2200000,RESOLUTION=1280x720",
+  "../720/index.m3u8"
+].join("\n");
+const variants = core.parseHlsVariants(masterPlaylist, "https://cdn.example.com/live/master.m3u8");
+assert.equal(variants.length, 3);
+assert.equal(variants[0].height, 1080);
+assert.equal(variants[0].url, "https://cdn.example.com/1080/index.m3u8");
+assert.equal(variants[1].height, 720);
+assert.equal(variants[1].url, "https://cdn.example.com/720/index.m3u8");
+assert.equal(variants[2].height, 360);
+assert.equal(variants[2].url, "https://cdn.example.com/live/low/index.m3u8");
+assert.equal(remote.resolveAction({ keyCode: 90, key: "z", target: { tagName: "DIV" } }, "auto")?.action, "LAST_CHANNEL");
+assert.equal(remote.resolveAction({ keyCode: 459, target: { tagName: "DIV" } }, "webos")?.action, "LAST_CHANNEL");
+assert.equal(remote.resolveAction({ keyCode: 86, key: "v", target: { tagName: "DIV" } }, "auto")?.action, "PIP");
+
+// v1.6.1: YouTube playlist & video URL helpers
+assert.equal(core.isYouTubeUrl("https://www.youtube.com/playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf"), true);
+assert.equal(core.isYouTubeUrl("https://youtu.be/dQw4w9WgXcQ"), true);
+assert.equal(core.isYouTubeUrl("https://example.com/live.m3u8"), false);
+assert.equal(
+  core.extractYouTubePlaylistId("https://www.youtube.com/playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf"),
+  "PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf"
+);
+assert.equal(core.extractYouTubeVideoId("https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf"), "dQw4w9WgXcQ");
+assert.equal(
+  core.resolveYouTubeEmbedUrl("https://www.youtube.com/playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf"),
+  "https://www.youtube.com/embed/videoseries?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf&autoplay=1&rel=0&playsinline=1"
+);
+assert.equal(
+  core.resolveYouTubeEmbedUrl("https://youtu.be/dQw4w9WgXcQ"),
+  "https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0&playsinline=1"
+);
+assert.equal(
+  core.buildYouTubeWatchUrl("https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0"),
+  "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+);
+
+// Features 6, 7, 10 & new shortcuts: Ad-Break (T), Dual-PiP (W), Stats (H), Share QR (Q), Normalizer (X), Clock (C), and Offline ES5 QR SVG generator
+assert.equal(remote.resolveAction({ keyCode: 84, key: "t", target: { tagName: "DIV" } }, "auto")?.action, "AD_BREAK");
+assert.equal(remote.resolveAction({ keyCode: 87, key: "w", target: { tagName: "DIV" } }, "auto")?.action, "DUAL_PIP");
+assert.equal(remote.resolveAction({ keyCode: 72, key: "h", target: { tagName: "DIV" } }, "auto")?.action, "STATS_HUD");
+assert.equal(remote.resolveAction({ keyCode: 81, key: "q", target: { tagName: "DIV" } }, "auto")?.action, "SHARE_QR");
+assert.equal(remote.resolveAction({ keyCode: 88, key: "x", target: { tagName: "DIV" } }, "auto")?.action, "NORMALIZER");
+assert.equal(remote.resolveAction({ keyCode: 67, key: "c", target: { tagName: "DIV" } }, "auto")?.action, "CORNER_CLOCK");
+const qrCode = fs.readFileSync("webos-app/qr.js", "utf8");
+const qrCtx = vm.createContext({});
+vm.runInContext(qrCode, qrCtx, { filename: "webos-app/qr.js" });
+const qrSvg = qrCtx.AshikaQr.renderSvg("http://192.168.1.50:8787/?room=ashika", 104);
+assert.ok(qrSvg.startsWith("<svg ") && qrSvg.includes("</svg>"), "AshikaQr.renderSvg must output valid inline SVG");
+
+console.log("PASS: v2.0.0 YouTube, M3U, URL normalization, HLS variants, XMLTV EPG, SRT/VTT subtitles, semver, PIN, QR SVG, remote shortcuts passed");
